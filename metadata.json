@@ -1,0 +1,6 @@
+{
+  "name": "NexaTest Labs",
+  "description": "App Build, QA & Beta Testing Platform with Tester Desk, Client Request Flow, Referral Program, and Admin Console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

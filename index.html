@@ -1,0 +1,3861 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NexaTest Labs — App Build, QA &amp; Beta Testing Platform</title>
+    <meta
+      name="description"
+      content="NexaTest Labs is an App Build, QA, and Beta Testing platform connecting app creators with verified daily testers."
+    />
+    <meta property="og:title" content="NexaTest Labs — App Build, QA &amp; Beta Testing Platform" />
+    <meta
+      property="og:description"
+      content="App Build, QA, and Beta Testing Platform with Tester Desk, Client Requests, Referral Program, and Firebase Admin Console."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module" src="/src/main.tsx"></script>
+    <style>
+      :root {
+        --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+      body {
+        font-family: var(--font-sans);
+      }
+      h1, h2, h3, h4, .font-display {
+        font-family: var(--font-display);
+      }
+      .font-mono-tabular {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .text-balance {
+        text-wrap: balance;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-slate-50 text-slate-900 antialiased flex flex-col">
+    <!-- Toast / Inline Feedback Banner -->
+    <div
+      id="toast-region"
+      aria-live="polite"
+      class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"
+    ></div>
+
+    <!-- Header & Navigation -->
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <div class="flex flex-col gap-3">
+          <!-- Top Row: Company Heading -->
+          <div class="flex items-center justify-between gap-4">
+            <a
+              href="#top"
+              id="brand-home-link"
+              class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded"
+            >
+              NexaTest Labs
+            </a>
+            <div id="header-session-summary" class="text-xs sm:text-sm text-slate-500 truncate max-w-xs sm:max-w-md text-right">
+              App Build, QA &amp; Beta Testing Platform
+            </div>
+          </div>
+
+          <!-- Action Options Below Heading -->
+          <div class="flex items-center justify-between gap-4 pt-2 border-t border-slate-100">
+            <nav aria-label="Platform Actions" class="flex items-center flex-wrap gap-2 sm:gap-3">
+              <button
+                type="button"
+                id="nav-profile-btn"
+                class="min-h-[40px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-950 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+              >
+                Profile
+              </button>
+              <button
+                type="button"
+                id="nav-refer-btn"
+                class="min-h-[40px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-950 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+              >
+                Refer
+              </button>
+              <button
+                type="button"
+                id="nav-admin-btn"
+                class="min-h-[40px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-950 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+              >
+                Admin
+              </button>
+            </nav>
+
+            <!-- 3-Dots Menu -->
+            <div class="relative shrink-0">
+              <button
+                type="button"
+                id="more-menu-btn"
+                aria-haspopup="true"
+                aria-expanded="false"
+                aria-label="More options"
+                class="min-h-[40px] min-w-[40px] px-3 py-2 flex items-center justify-center text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-950 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+              >
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="12" cy="5" r="2" />
+                  <circle cx="12" cy="12" r="2" />
+                  <circle cx="12" cy="19" r="2" />
+                </svg>
+              </button>
+
+              <div
+                id="more-menu-dropdown"
+                role="menu"
+                class="hidden absolute right-0 mt-2 w-52 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-40"
+              >
+                <button
+                  type="button"
+                  data-menu-action="login"
+                  role="menuitem"
+                  class="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950 transition-colors cursor-pointer"
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  data-menu-action="privacy"
+                  role="menuitem"
+                  class="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950 transition-colors cursor-pointer"
+                >
+                  Privacy Policy
+                </button>
+                <button
+                  type="button"
+                  data-menu-action="help"
+                  role="menuitem"
+                  class="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950 transition-colors cursor-pointer"
+                >
+                  Help Box
+                </button>
+                <button
+                  type="button"
+                  data-menu-action="review"
+                  role="menuitem"
+                  class="w-full text-left px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-950 transition-colors cursor-pointer"
+                >
+                  Review Box
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <!-- Intro & Role Switcher -->
+      <section class="mb-8 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 pb-8 border-b border-slate-200">
+        <div class="max-w-2xl">
+          <p class="text-xs font-medium text-blue-700 mb-2">App Build &middot; Closed Beta QA &middot; Verified Tester Network</p>
+          <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-950 text-balance">
+            Ship resilient apps with structured daily human QA.
+          </h1>
+          <p class="mt-3 text-base text-slate-600 leading-relaxed">
+            Switch between the Tester Desk for verified 30-day testing cycles and daily review payouts, or the App Client portal to commission builds and managed QA runs.
+          </p>
+        </div>
+
+        <!-- Role Switcher Tabs -->
+        <div role="tablist" aria-label="Workspace Role Switcher" class="inline-flex p-1 bg-slate-200/70 rounded-xl self-start lg:self-end shrink-0">
+          <button
+            type="button"
+            role="tab"
+            id="tab-tester-desk"
+            aria-selected="true"
+            class="min-h-[42px] px-5 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-white text-slate-950 shadow-sm"
+          >
+            Tester Desk
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-app-client"
+            aria-selected="false"
+            class="min-h-[42px] px-5 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 hover:text-slate-950"
+          >
+            App Client
+          </button>
+        </div>
+      </section>
+
+      <!-- TESTER DESK VIEW -->
+      <section id="view-tester-desk" aria-labelledby="tab-tester-desk"></section>
+
+      <!-- APP CLIENT VIEW -->
+      <section id="view-app-client" aria-labelledby="tab-app-client" class="hidden"></section>
+    </main>
+
+    <!-- Footer with 5-Tap Secret Admin Trigger (Opens Firebase Email/Password Admin Login) -->
+    <footer class="bg-white border-t border-slate-200 mt-12">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-slate-500">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button
+            type="button"
+            id="secret-admin-footer-trigger"
+            class="font-medium text-slate-700 hover:text-slate-950 transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded px-1 -mx-1"
+            title="NexaTest Labs"
+          >
+            &copy; 2026 NexaTest Labs
+          </button>
+          <span aria-hidden="true">&middot;</span>
+          <span>App Build, QA &amp; Beta Testing Platform</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-sm">
+          <button type="button" data-footer-action="privacy" class="hover:text-slate-900 transition-colors cursor-pointer">
+            Privacy Policy
+          </button>
+          <button type="button" data-footer-action="help" class="hover:text-slate-900 transition-colors cursor-pointer">
+            Help Box
+          </button>
+          <button type="button" data-footer-action="review" class="hover:text-slate-900 transition-colors cursor-pointer">
+            Review Box
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Generic Modal Backdrop Container -->
+    <div
+      id="modal-backdrop"
+      class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        id="modal-panel"
+        class="bg-white border border-slate-200 rounded-xl shadow-xl w-full max-w-xl my-auto overflow-hidden"
+      >
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+          <h2 id="modal-title" class="font-display text-lg font-bold text-slate-950">Modal</h2>
+          <button
+            type="button"
+            id="modal-close-btn"
+            aria-label="Close modal"
+            class="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="modal-body" class="p-6 max-h-[80vh] overflow-y-auto"></div>
+      </div>
+    </div>
+
+    <!-- Full-Screen User Login Page -->
+    <div
+      id="fullscreen-user-login"
+      class="hidden fixed inset-0 z-[60] bg-slate-50 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label="User Login Page"
+    >
+      <div class="min-h-screen flex flex-col">
+        <div class="bg-white border-b border-slate-200 px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="font-display text-xl font-bold text-slate-950">NexaTest Labs</span>
+            <span aria-hidden="true" class="text-slate-300">/</span>
+            <span class="text-sm font-medium text-slate-600">User Login Portal</span>
+          </div>
+          <button
+            type="button"
+            id="close-user-login-btn"
+            class="min-h-[40px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Back to Platform
+          </button>
+        </div>
+
+        <div class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-8 py-10 sm:py-14 flex flex-col justify-center">
+          <div class="mb-8 max-w-2xl">
+            <p class="text-xs font-medium text-blue-700 mb-2">Account Access</p>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold text-slate-950 text-balance">
+              Sign in to your NexaTest Labs workspace
+            </h1>
+            <p class="mt-2 text-slate-600">
+              Choose your workspace role below to sign in directly or jump straight into your dedicated portal.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+            <!-- Section 1: App Tester -->
+            <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-4 mb-4">
+                  <h2 class="font-display text-xl font-bold text-slate-950">App Tester</h2>
+                  <span class="text-xs font-medium text-slate-500">QA &amp; Daily Reviews</span>
+                </div>
+                <p class="text-sm text-slate-600 mb-6">
+                  Sign in with your registered Email ID and Password to access ₹2 verification, your unlocked testing app link, daily ₹70 reviews, and UPI wallet.
+                </p>
+
+                <form id="fs-tester-login-form" class="space-y-4">
+                  <div>
+                    <label for="fs-tester-email" class="block text-sm font-medium text-slate-700 mb-1.5">Email ID</label>
+                    <input
+                      id="fs-tester-email"
+                      type="email"
+                      required
+                      placeholder="tester@gmail.com"
+                      class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
+                    />
+                  </div>
+                  <div>
+                    <label for="fs-tester-password" class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+                    <input
+                      id="fs-tester-password"
+                      type="password"
+                      required
+                      placeholder="Enter your password"
+                      class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
+                    />
+                  </div>
+                  <div id="fs-tester-login-error" class="hidden text-sm text-red-600 font-medium"></div>
+                  <button
+                    type="submit"
+                    class="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Sign In as App Tester
+                  </button>
+                </form>
+              </div>
+
+              <div class="mt-6 pt-5 border-t border-slate-200 flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-500">New tester or need Tester Desk?</span>
+                <button
+                  type="button"
+                  id="fs-quick-app-tester-btn"
+                  class="min-h-[40px] px-4 py-2 text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  App Tester
+                </button>
+              </div>
+            </div>
+
+            <!-- Section 2: App Client -->
+            <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-4 mb-4">
+                  <h2 class="font-display text-xl font-bold text-slate-950">App Client</h2>
+                  <span class="text-xs font-medium text-slate-500">Build &amp; QA Requests</span>
+                </div>
+                <p class="text-sm text-slate-600 mb-6">
+                  Access your App Client profile to submit App Build &amp; Testing requests and monitor Admin approval status in real time.
+                </p>
+
+                <form id="fs-client-login-form" class="space-y-4">
+                  <div>
+                    <label for="fs-client-name" class="block text-sm font-medium text-slate-700 mb-1.5">Name / Company</label>
+                    <input
+                      id="fs-client-name"
+                      type="text"
+                      required
+                      placeholder="Acme Studio"
+                      class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
+                    />
+                  </div>
+                  <div>
+                    <label for="fs-client-email" class="block text-sm font-medium text-slate-700 mb-1.5">Gmail / Email ID</label>
+                    <input
+                      id="fs-client-email"
+                      type="email"
+                      required
+                      placeholder="founder@gmail.com"
+                      class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    class="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Continue as App Client
+                  </button>
+                </form>
+              </div>
+
+              <div class="mt-6 pt-5 border-t border-slate-200 flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-500">Explore builds &amp; testing plans</span>
+                <button
+                  type="button"
+                  id="fs-quick-app-client-btn"
+                  class="min-h-[40px] px-4 py-2 text-sm font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  App Client
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Screen Admin Dashboard -->
+    <div
+      id="fullscreen-admin-page"
+      class="hidden fixed inset-0 z-[70] bg-slate-50 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Admin Console"
+    ></div>
+
+    <!-- Firebase SDK + Clean Vanilla JavaScript Application -->
+    <script type="module">
+      import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+      import {
+        getAuth,
+        onAuthStateChanged,
+        signInWithEmailAndPassword,
+        signOut,
+        sendPasswordResetEmail,
+        sendEmailVerification
+      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+      import {
+        getFirestore,
+        doc,
+        getDoc,
+        getDocFromServer,
+        getDocs,
+        setDoc,
+        updateDoc,
+        collection,
+        query,
+        orderBy,
+        limit,
+        serverTimestamp
+      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+      // ---------- Constants ----------
+      const STORAGE_KEY = 'nexatest_labs_state_v2';
+      const PENDING_PAYMENT_EMAIL_KEY = 'nexatest_pending_razorpay_email';
+      const ADMIN_EMAIL = 'nexatestlabs@gmail.com';
+      const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+      const FIFTEEN_MINS_SEC = 15 * 60;
+
+      const OperationType = {
+        CREATE: 'create',
+        UPDATE: 'update',
+        DELETE: 'delete',
+        LIST: 'list',
+        GET: 'get',
+        WRITE: 'write'
+      };
+
+      // ---------- Firebase Configuration (nexatestlab) ----------
+      // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+      const firebaseConfig = {
+        apiKey: 'AIzaSyDGXhPdy2aF3ccvS0BY2i_YHV9cRw3sKaM',
+        authDomain: 'nexatestlab.firebaseapp.com',
+        projectId: 'nexatestlab',
+        storageBucket: 'nexatestlab.firebasestorage.app',
+        messagingSenderId: '497892098623',
+        appId: '1:497892098623:web:1517cd965b55d1e6262e8a',
+        measurementId: 'G-V33L62J5SX'
+      };
+
+      // ---------- Firebase Initialization ----------
+      let firebaseApp = null;
+      let auth = null;
+      let db = null;
+      let firebaseUser = null;
+      let firebaseAuthReady = false;
+      let isAdminVerifiedInFirestore = false;
+      let pendingPaymentSuccessReturn = false;
+      let pendingPaymentReturnTxId = '';
+      let pendingFirestoreVerifyEmail = '';
+
+      function isSafeHttpUrl(raw) {
+        if (!raw || typeof raw !== 'string') return false;
+        try {
+          const parsed = new URL(raw.trim());
+          return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function loadPlatformSettingsFromFirestore() {
+        if (!db) return;
+        try {
+          const snap = await getDoc(doc(db, 'settings', 'platform'));
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.testingAppLink) state.settings.testingAppLink = data.testingAppLink;
+            if (data.verificationUpiId) state.settings.verificationUpiId = data.verificationUpiId;
+            if (typeof data.razorpayPaymentLink === 'string') {
+              state.settings.razorpayPaymentLink = data.razorpayPaymentLink;
+            }
+            saveState();
+            renderTesterDesk();
+          }
+        } catch (_) {
+          // Non-blocking: falls back to cached localStorage settings if rules restrict unauthenticated reads
+        }
+      }
+
+      async function syncTesterToFirestore(tester) {
+        if (!db || !tester || !tester.email) return;
+        const docId = sanitizeDocId(tester.email);
+        const wallet = computeWallet(tester);
+        try {
+          await setDoc(
+            doc(db, 'testers', docId),
+            {
+              ownerId: firebaseUser?.uid || docId,
+              fullName: tester.fullName,
+              whatsapp: tester.whatsapp,
+              email: tester.email,
+              upiId: tester.upiId,
+              referredByCode: tester.referredByCode || '',
+              ownReferCode: tester.ownReferCode || '',
+              verifiedPayment: Boolean(tester.verifiedPayment),
+              verifiedAt: tester.verifiedAt || null,
+              linkUnlockAt: tester.linkUnlockAt || null,
+              cycleStartAt: tester.cycleStartAt || null,
+              razorpayPaymentId: tester.razorpayPaymentId || '',
+              creditedCount: wallet.creditedCount,
+              missedCount: wallet.missedCount,
+              withdrawnTotal: wallet.withdrawnTotal,
+              updatedAt: serverTimestamp(),
+              createdAt: tester.createdAt ? new Date(tester.createdAt) : serverTimestamp()
+            },
+            { merge: true }
+          );
+        } catch (err) {
+          console.warn('Firestore tester sync skipped:', err?.message || err);
+        }
+      }
+
+      async function initFirebase() {
+        try {
+          firebaseApp = initializeApp(firebaseConfig);
+          auth = getAuth(firebaseApp);
+          db = getFirestore(firebaseApp);
+
+          // Startup Firestore connection check & public settings load
+          testConnection();
+          loadPlatformSettingsFromFirestore();
+
+          if (pendingFirestoreVerifyEmail) {
+            const pendingTester = state.testers.find(
+              (t) => t.email.toLowerCase() === pendingFirestoreVerifyEmail.toLowerCase()
+            );
+            if (pendingTester) {
+              syncTesterToFirestore(pendingTester);
+            }
+            pendingFirestoreVerifyEmail = '';
+          }
+
+          onAuthStateChanged(auth, async (user) => {
+            firebaseUser = user || null;
+            firebaseAuthReady = true;
+            isAdminVerifiedInFirestore = false;
+
+            if (firebaseUser) {
+              await checkAdminRoleInFirestore(firebaseUser);
+              if (isAdminAuthenticated()) {
+                await syncAdminDataFromFirestore();
+              } else {
+                await loadPlatformSettingsFromFirestore();
+              }
+            }
+
+            renderHeaderSession();
+            const adminEl = document.getElementById('fullscreen-admin-page');
+            if (adminEl && !adminEl.classList.contains('hidden')) {
+              if (isAdminAuthenticated()) {
+                renderAdminPage();
+              } else {
+                closeFullscreenAdminPage();
+              }
+            }
+          });
+        } catch (err) {
+          console.error('Firebase initialization failed:', err);
+          firebaseAuthReady = true;
+        }
+      }
+
+      async function testConnection() {
+        if (!db) return;
+        try {
+          await getDocFromServer(doc(db, 'test', 'connection'));
+        } catch (error) {
+          if (error instanceof Error && error.message.includes('the client is offline')) {
+            console.error('Please check your Firebase configuration.');
+            showToast('Firebase client appears offline. Check configuration.', 'warning');
+          }
+        }
+      }
+
+      function handleFirestoreError(error, operationType, path) {
+        const errInfo = {
+          error: error instanceof Error ? error.message : String(error),
+          authInfo: {
+            userId: auth?.currentUser?.uid || null,
+            email: auth?.currentUser?.email || null,
+            emailVerified: auth?.currentUser?.emailVerified ?? null,
+            isAnonymous: auth?.currentUser?.isAnonymous ?? null,
+            tenantId: auth?.currentUser?.tenantId || null,
+            providerInfo:
+              auth?.currentUser?.providerData?.map((provider) => ({
+                providerId: provider.providerId,
+                email: provider.email
+              })) || []
+          },
+          operationType,
+          path
+        };
+        console.error('Firestore Error: ', JSON.stringify(errInfo));
+        throw new Error(JSON.stringify(errInfo));
+      }
+
+      async function checkAdminRoleInFirestore(user) {
+        if (!db || !user) return;
+        if ((user.email || '').toLowerCase() === ADMIN_EMAIL) {
+          isAdminVerifiedInFirestore = true;
+          return;
+        }
+        const path = 'admins/' + user.uid;
+        try {
+          const snap = await getDoc(doc(db, 'admins', user.uid));
+          isAdminVerifiedInFirestore = snap.exists();
+        } catch (error) {
+          // Non-admin users will receive permission denied on admins/uid if not an admin
+          isAdminVerifiedInFirestore = false;
+        }
+      }
+
+      function isAdminAuthenticated() {
+        if (!firebaseUser) return false;
+        const emailMatches = (firebaseUser.email || '').toLowerCase() === ADMIN_EMAIL;
+        return emailMatches || isAdminVerifiedInFirestore;
+      }
+
+      function isAdminVerifiedSession() {
+        return isAdminAuthenticated() && Boolean(firebaseUser?.emailVerified);
+      }
+
+      function sanitizeDocId(raw) {
+        const cleaned = String(raw || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]/g, '_')
+          .slice(0, 120);
+        return cleaned || 'id_' + Date.now().toString(36);
+      }
+
+      // ---------- Utilities ----------
+      function uid(prefix) {
+        return (prefix || 'id') + '_' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
+      }
+
+      function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatCurrency(amount) {
+        const num = Number(amount) || 0;
+        return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+      }
+
+      function formatDateTime(ts) {
+        if (!ts) return '—';
+        if (typeof ts === 'object' && typeof ts.toMillis === 'function') {
+          ts = ts.toMillis();
+        }
+        return new Date(ts).toLocaleString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      }
+
+      function formatDuration(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        return [hrs, mins, secs].map((v) => String(v).padStart(2, '0')).join(':');
+      }
+
+      function formatMinutesSeconds(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
+      }
+
+      function showToast(message, type) {
+        const region = document.getElementById('toast-region');
+        if (!region) return;
+        const colors =
+          type === 'error'
+            ? 'bg-red-700 text-white border-red-800'
+            : type === 'warning'
+            ? 'bg-amber-700 text-white border-amber-800'
+            : 'bg-slate-900 text-white border-slate-800';
+        const el = document.createElement('div');
+        el.className =
+          'pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-sm font-medium transition-opacity ' + colors;
+        el.textContent = message;
+        region.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 250);
+        }, 3400);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast((label || 'Text') + ' copied to clipboard.'),
+            () => showToast('Could not copy automatically. Please copy manually.', 'warning')
+          );
+        } else {
+          showToast('Copy not supported in this browser.', 'warning');
+        }
+      }
+
+      function formatAuthError(err) {
+        const code = err?.code || '';
+        if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+          return 'Invalid Email or Password. Verify your Firebase Auth credentials.';
+        }
+        if (code === 'auth/operation-not-allowed') {
+          return 'Email/Password sign-in is not enabled yet in Firebase Console Authentication > Sign-in method.';
+        }
+        if (code === 'auth/too-many-requests') {
+          return 'Too many failed attempts. Please wait a moment or reset your password.';
+        }
+        if (code === 'auth/network-request-failed') {
+          return 'Network error contacting Firebase Authentication.';
+        }
+        return err?.message || 'Authentication failed.';
+      }
+
+      // ---------- State Management ----------
+      function createDefaultState() {
+        return {
+          settings: {
+            testingAppLink: 'https://play.google.com/apps/testing/com.nexatestlabs.beta',
+            verificationUpiId: 'nexatestlabs@upi',
+            razorpayPaymentLink: ''
+          },
+          testers: [],
+          activeTesterEmail: null,
+          activeClientProfile: null,
+          savedReferCode: '',
+          referCalcFriends: 1,
+          referCalcDaily: 70,
+          clientRequests: [],
+          referralNotifications: [],
+          helpMessages: [],
+          directChats: {},
+          activities: [],
+          activeTab: 'tester',
+          selectedAdminChatPeer: ''
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          return Object.assign(createDefaultState(), parsed);
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      let state = loadState();
+      let dailySessionSeconds = FIFTEEN_MINS_SEC;
+      let dailySessionInterval = null;
+      let dailySessionRunning = false;
+      let pendingGateEmail = '';
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage quota issues safely
+        }
+      }
+
+      function getActiveTester() {
+        if (!state.activeTesterEmail) return null;
+        return (
+          state.testers.find(
+            (t) => t.email.toLowerCase() === state.activeTesterEmail.toLowerCase()
+          ) || null
+        );
+      }
+
+      function logActivity(actor, role, action, detail) {
+        const entry = {
+          id: uid('act'),
+          actor: String(actor || 'Guest').slice(0, 120),
+          role: String(role || 'Visitor').slice(0, 40),
+          action: String(action || '').slice(0, 120),
+          detail: String(detail || '').slice(0, 500),
+          createdAt: Date.now()
+        };
+        state.activities.unshift(entry);
+        if (state.activities.length > 80) {
+          state.activities = state.activities.slice(0, 80);
+        }
+        saveState();
+
+        // Sync activity to Firestore when a verified Firebase Auth user is active
+        if (db && firebaseUser && firebaseUser.emailVerified) {
+          const docId = sanitizeDocId(entry.id);
+          setDoc(doc(db, 'activities', docId), {
+            ownerId: firebaseUser.uid,
+            actor: entry.actor,
+            role: entry.role,
+            action: entry.action,
+            detail: entry.detail,
+            createdAt: serverTimestamp()
+          }).catch((err) => {
+            try {
+              handleFirestoreError(err, OperationType.CREATE, 'activities/' + docId);
+            } catch (_) {
+              // Logged cleanly by handleFirestoreError
+            }
+          });
+        }
+      }
+
+      // ---------- Firestore Admin Synchronization ----------
+      async function syncAdminDataFromFirestore() {
+        if (!db || !isAdminVerifiedSession()) return;
+
+        // 1. Platform Settings
+        try {
+          const settingsSnap = await getDoc(doc(db, 'settings', 'platform'));
+          if (settingsSnap.exists()) {
+            const data = settingsSnap.data();
+            if (data.testingAppLink) state.settings.testingAppLink = data.testingAppLink;
+            if (data.verificationUpiId) state.settings.verificationUpiId = data.verificationUpiId;
+            if (typeof data.razorpayPaymentLink === 'string') {
+              state.settings.razorpayPaymentLink = data.razorpayPaymentLink;
+            }
+          }
+        } catch (error) {
+          try {
+            handleFirestoreError(error, OperationType.GET, 'settings/platform');
+          } catch (_) {}
+        }
+
+        // 1b. Testers Directory
+        try {
+          const testersSnap = await getDocs(query(collection(db, 'testers'), limit(100)));
+          if (!testersSnap.empty) {
+            testersSnap.docs.forEach((td) => {
+              const d = td.data();
+              const email = (d.email || '').toLowerCase();
+              if (!email) return;
+              const existing = state.testers.find((lt) => lt.email.toLowerCase() === email);
+              if (existing) {
+                existing.fullName = d.fullName || existing.fullName;
+                existing.whatsapp = d.whatsapp || existing.whatsapp;
+                existing.upiId = d.upiId || existing.upiId;
+                existing.ownReferCode = d.ownReferCode || existing.ownReferCode;
+                if (d.verifiedPayment) {
+                  existing.verifiedPayment = true;
+                  existing.verifiedAt = d.verifiedAt || existing.verifiedAt || Date.now();
+                  existing.linkUnlockAt = d.linkUnlockAt || existing.linkUnlockAt || (existing.verifiedAt + SIX_HOURS_MS);
+                  existing.cycleStartAt = d.cycleStartAt || existing.cycleStartAt || existing.verifiedAt;
+                  if (d.razorpayPaymentId) existing.razorpayPaymentId = d.razorpayPaymentId;
+                }
+              } else {
+                state.testers.push({
+                  id: td.id,
+                  fullName: d.fullName || 'Tester',
+                  whatsapp: d.whatsapp || '',
+                  email,
+                  upiId: d.upiId || '',
+                  password: '',
+                  referredByCode: d.referredByCode || '',
+                  ownReferCode: d.ownReferCode || '',
+                  verifiedPayment: Boolean(d.verifiedPayment),
+                  verifiedAt: d.verifiedAt || null,
+                  linkUnlockAt: d.linkUnlockAt || null,
+                  cycleStartAt: d.cycleStartAt || null,
+                  razorpayPaymentId: d.razorpayPaymentId || '',
+                  reviews: [],
+                  missedDays: [],
+                  withdrawals: [],
+                  createdAt: d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()
+                });
+              }
+            });
+          }
+        } catch (_) {}
+
+        // 2. Client Requests
+        try {
+          const reqSnap = await getDocs(
+            query(collection(db, 'clientRequests'), orderBy('createdAt', 'desc'), limit(50))
+          );
+          if (!reqSnap.empty) {
+            const remoteReqs = reqSnap.docs.map((d) => {
+              const data = d.data();
+              return {
+                id: d.id,
+                serviceNeeded: data.serviceNeeded,
+                nameOrCompany: data.nameOrCompany,
+                gmail: data.gmail,
+                whatsapp: data.whatsapp,
+                upiIdOrRef: data.upiIdOrRef,
+                requirements: data.requirements,
+                status: data.status,
+                createdAt: data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now(),
+                acceptedAt: data.status === 'Accepted' && data.updatedAt?.toMillis ? data.updatedAt.toMillis() : null
+              };
+            });
+            const localOnly = state.clientRequests.filter(
+              (lr) => !remoteReqs.some((rr) => rr.id === lr.id)
+            );
+            state.clientRequests = remoteReqs.concat(localOnly);
+          }
+        } catch (error) {
+          try {
+            handleFirestoreError(error, OperationType.LIST, 'clientRequests');
+          } catch (_) {}
+        }
+
+        // 3. Help Messages
+        try {
+          const helpSnap = await getDocs(
+            query(collection(db, 'helpMessages'), orderBy('createdAt', 'desc'), limit(50))
+          );
+          if (!helpSnap.empty) {
+            const remoteHelp = helpSnap.docs.map((d) => {
+              const data = d.data();
+              return {
+                id: d.id,
+                name: data.name,
+                email: data.email,
+                category: data.category,
+                message: data.message,
+                createdAt: data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now(),
+                reply: data.replyText
+                  ? {
+                      text: data.replyText,
+                      repliedBy: data.repliedBy || ADMIN_EMAIL,
+                      repliedAt: data.updatedAt?.toMillis ? data.updatedAt.toMillis() : Date.now()
+                    }
+                  : null
+              };
+            });
+            const localOnly = state.helpMessages.filter(
+              (lh) => !remoteHelp.some((rh) => rh.id === lh.id)
+            );
+            state.helpMessages = remoteHelp.concat(localOnly);
+          }
+        } catch (error) {
+          try {
+            handleFirestoreError(error, OperationType.LIST, 'helpMessages');
+          } catch (_) {}
+        }
+
+        // 4. Direct Chat Threads (Admin-Only)
+        try {
+          const threadsSnap = await getDocs(query(collection(db, 'directChats'), limit(30)));
+          for (const threadDoc of threadsSnap.docs) {
+            const peerEmail = (threadDoc.data().peerEmail || threadDoc.id).toLowerCase();
+            const msgsSnap = await getDocs(
+              query(
+                collection(db, 'directChats', threadDoc.id, 'messages'),
+                orderBy('createdAt', 'asc'),
+                limit(50)
+              )
+            );
+            state.directChats[peerEmail] = msgsSnap.docs.map((m) => {
+              const md = m.data();
+              return {
+                id: m.id,
+                sender: md.sender,
+                senderEmail: md.senderEmail,
+                text: md.text,
+                createdAt: md.createdAt?.toMillis ? md.createdAt.toMillis() : Date.now()
+              };
+            });
+          }
+        } catch (error) {
+          try {
+            handleFirestoreError(error, OperationType.LIST, 'directChats');
+          } catch (_) {}
+        }
+
+        saveState();
+        renderTesterDesk();
+        renderAppClientView();
+      }
+
+      // ---------- Wallet & Timer Computations ----------
+      function computeWallet(tester) {
+        const reviews = tester.reviews || [];
+        const missedDays = tester.missedDays || [];
+        const withdrawals = tester.withdrawals || [];
+        const creditedReviews = reviews.filter((r) => r.credited);
+        const pendingReviews = reviews.filter((r) => !r.credited);
+        const creditedTotal = creditedReviews.reduce((sum, r) => sum + (Number(r.amount) || 70), 0);
+        const pendingTotal = pendingReviews.reduce((sum, r) => sum + (Number(r.amount) || 70), 0);
+        const finesTotal = missedDays.reduce((sum, m) => sum + (Number(m.fine) || 10), 0);
+        const withdrawnTotal = withdrawals.reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
+        const netBalance = creditedTotal - finesTotal - withdrawnTotal;
+        const nextPending = pendingReviews.length
+          ? pendingReviews.slice().sort((a, b) => a.creditAt - b.creditAt)[0]
+          : null;
+        return {
+          creditedCount: creditedReviews.length,
+          creditedTotal,
+          pendingCount: pendingReviews.length,
+          pendingTotal,
+          missedCount: missedDays.length,
+          finesTotal,
+          withdrawnTotal,
+          netBalance,
+          nextPending
+        };
+      }
+
+      function reconcileTimers() {
+        const now = Date.now();
+        let changed = false;
+        state.testers.forEach((tester) => {
+          (tester.reviews || []).forEach((rev) => {
+            if (!rev.credited && now >= rev.creditAt) {
+              rev.credited = true;
+              changed = true;
+              logActivity(
+                tester.fullName,
+                'Tester',
+                '₹70 Review Credited',
+                '6-hour verification window completed for ' + tester.email
+              );
+            }
+          });
+        });
+        if (changed) {
+          saveState();
+          renderTesterDesk();
+          if (!document.getElementById('fullscreen-admin-page').classList.contains('hidden')) {
+            renderAdminPage();
+          }
+        }
+      }
+
+      // ---------- Header & Navigation ----------
+      function renderHeaderSession() {
+        const el = document.getElementById('header-session-summary');
+        const tester = getActiveTester();
+        if (isAdminAuthenticated()) {
+          el.textContent = 'Admin Signed In: ' + (firebaseUser?.email || ADMIN_EMAIL);
+        } else if (tester) {
+          el.textContent = 'Signed in as Tester · ' + tester.fullName + ' (' + tester.email + ')';
+        } else if (state.activeClientProfile) {
+          el.textContent =
+            'App Client · ' + state.activeClientProfile.name + ' (' + state.activeClientProfile.email + ')';
+        } else {
+          el.textContent = 'App Build, QA & Beta Testing Platform';
+        }
+      }
+
+      function switchMainTab(tabName) {
+        state.activeTab = tabName === 'client' ? 'client' : 'tester';
+        saveState();
+
+        const testerTab = document.getElementById('tab-tester-desk');
+        const clientTab = document.getElementById('tab-app-client');
+        const testerView = document.getElementById('view-tester-desk');
+        const clientView = document.getElementById('view-app-client');
+
+        if (state.activeTab === 'tester') {
+          testerTab.setAttribute('aria-selected', 'true');
+          clientTab.setAttribute('aria-selected', 'false');
+          testerTab.className =
+            'min-h-[42px] px-5 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-white text-slate-950 shadow-sm';
+          clientTab.className =
+            'min-h-[42px] px-5 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 hover:text-slate-950';
+          testerView.classList.remove('hidden');
+          clientView.classList.add('hidden');
+        } else {
+          clientTab.setAttribute('aria-selected', 'true');
+          testerTab.setAttribute('aria-selected', 'false');
+          clientTab.className =
+            'min-h-[42px] px-5 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer bg-white text-slate-950 shadow-sm';
+          testerTab.className =
+            'min-h-[42px] px-5 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer text-slate-600 hover:text-slate-950';
+          clientView.classList.remove('hidden');
+          testerView.classList.add('hidden');
+        }
+      }
+
+      // ---------- Tester Desk ----------
+      function renderTesterDesk() {
+        const container = document.getElementById('view-tester-desk');
+        const tester = getActiveTester();
+
+        if (!tester) {
+          container.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <!-- Tester Registration Form -->
+              <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+                <div class="mb-6 pb-4 border-b border-slate-100">
+                  <p class="text-xs font-medium text-blue-700 mb-1">Step 01 &middot; Registration</p>
+                  <h2 class="font-display text-xl font-bold text-slate-950">Tester Registration</h2>
+                  <p class="text-sm text-slate-600 mt-1">
+                    Create your tester profile. After registration, verify your credentials in the login gate to unlock your testing workspace.
+                  </p>
+                </div>
+
+                <form id="tester-register-form" class="space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="reg-fullname" class="block text-sm font-medium text-slate-700 mb-1.5">Full Name</label>
+                      <input id="reg-fullname" type="text" required maxlength="120" placeholder="Aarav Sharma" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700" />
+                    </div>
+                    <div>
+                      <label for="reg-whatsapp" class="block text-sm font-medium text-slate-700 mb-1.5">WhatsApp Number</label>
+                      <input id="reg-whatsapp" type="tel" required maxlength="40" placeholder="+91 9876543210" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700" />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="reg-email" class="block text-sm font-medium text-slate-700 mb-1.5">Gmail / Email ID</label>
+                      <input id="reg-email" type="email" required maxlength="160" placeholder="name@gmail.com" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700" />
+                    </div>
+                    <div>
+                      <label for="reg-upi" class="block text-sm font-medium text-slate-700 mb-1.5">UPI ID</label>
+                      <input id="reg-upi" type="text" required maxlength="120" placeholder="name@okaxis" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700" />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="reg-password" class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+                      <input id="reg-password" type="password" required minlength="4" placeholder="Create password" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700" />
+                    </div>
+                    <div>
+                      <label for="reg-refer" class="block text-sm font-medium text-slate-700 mb-1.5">6-Digit Reference Code <span class="text-slate-400 font-normal">(Optional)</span></label>
+                      <input id="reg-refer" type="text" inputmode="numeric" maxlength="6" placeholder="e.g. 482910" class="font-mono-tabular w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700" />
+                    </div>
+                  </div>
+
+                  <div id="reg-error" class="hidden text-sm font-medium text-red-600"></div>
+
+                  <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <p class="text-xs text-slate-500">
+                      Cycle terms: 30 days (1 month) &middot; 1 app during Months 1–3 &middot; 15-min daily testing.
+                    </p>
+                    <button type="submit" class="min-h-[44px] px-6 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+                      Register Tester Account
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Email ID & Password Login Gate -->
+              <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+                <div class="mb-6 pb-4 border-b border-slate-100">
+                  <p class="text-xs font-medium text-slate-500 mb-1">Step 02 &middot; Workspace Unlock</p>
+                  <h2 class="font-display text-xl font-bold text-slate-950">Tester Login Gate</h2>
+                  <p class="text-sm text-slate-600 mt-1">
+                    Enter your registered Email ID and Password to unlock your testing workspace.
+                  </p>
+                </div>
+
+                ${
+                  pendingPaymentSuccessReturn
+                    ? `<div class="mb-4 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-900">
+                        <strong>Razorpay ₹2 payment detected!</strong> Sign in below to automatically mark your account Verified in Firestore and start your 6-hour timer.
+                      </div>`
+                    : ''
+                }
+
+                ${
+                  pendingGateEmail
+                    ? `<div class="mb-4 p-3.5 rounded-lg bg-blue-50 border border-blue-200 text-sm text-blue-900">
+                        Registration saved for <strong>${escapeHtml(pendingGateEmail)}</strong>. Enter your Email ID and Password below to unlock your workspace.
+                      </div>`
+                    : ''
+                }
+
+                <form id="tester-gate-login-form" class="space-y-4">
+                  <div>
+                    <label for="gate-email" class="block text-sm font-medium text-slate-700 mb-1.5">Email ID</label>
+                    <input id="gate-email" type="email" required value="${escapeHtml(pendingGateEmail)}" placeholder="name@gmail.com" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700" />
+                  </div>
+                  <div>
+                    <label for="gate-password" class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+                    <input id="gate-password" type="password" required placeholder="Enter password" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 focus:border-blue-700" />
+                  </div>
+                  <div id="gate-login-error" class="hidden text-sm font-medium text-red-600"></div>
+                  <button type="submit" class="w-full min-h-[44px] px-5 py-2.5 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer">
+                    Unlock Testing Workspace
+                  </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-slate-100 space-y-2 text-xs text-slate-600">
+                  <div class="flex justify-between gap-2">
+                    <span>₹2 UPI Verification</span>
+                    <span class="font-mono-tabular font-medium text-slate-900">6-hour link unlock</span>
+                  </div>
+                  <div class="flex justify-between gap-2">
+                    <span>Daily Review Credit</span>
+                    <span class="font-mono-tabular font-medium text-emerald-700">+₹70 after 6 hours</span>
+                  </div>
+                  <div class="flex justify-between gap-2">
+                    <span>Missed Day Fine</span>
+                    <span class="font-mono-tabular font-medium text-red-700">-₹10 per missed day</span>
+                  </div>
+                  <div class="flex justify-between gap-2">
+                    <span>UPI Withdrawal</span>
+                    <span class="font-mono-tabular font-medium text-slate-900">Unlocks at 30 days (12h credit)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          bindTesterAuthEvents();
+          return;
+        }
+
+        // Logged-in Tester Workspace
+        const now = Date.now();
+        const wallet = computeWallet(tester);
+        const linkUnlocked = Boolean(tester.verifiedPayment && tester.linkUnlockAt && now >= tester.linkUnlockAt);
+        const linkPending = Boolean(tester.verifiedPayment && tester.linkUnlockAt && now < tester.linkUnlockAt);
+        const cycleStart = tester.cycleStartAt || tester.createdAt;
+        const elapsedDays = Math.floor((now - cycleStart) / (24 * 60 * 60 * 1000));
+        const daysRemaining = Math.max(0, 30 - elapsedDays);
+        const withdrawalUnlocked = elapsedDays >= 30 && wallet.netBalance > 0;
+
+        container.innerHTML = `
+          <div class="space-y-8">
+            <!-- Workspace Top Summary Bar -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-1">
+                  <span>Tester Workspace</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>Valid 30 days (1 month)</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>1 app during Months 1–3</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <span>15-min daily testing</span>
+                </div>
+                <h2 class="font-display text-xl font-bold text-slate-950">${escapeHtml(tester.fullName)}</h2>
+                <p class="text-sm text-slate-600">${escapeHtml(tester.email)} &middot; UPI: <span class="font-mono-tabular">${escapeHtml(tester.upiId)}</span></p>
+              </div>
+              <button type="button" id="tester-logout-btn" class="min-h-[40px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center">
+                Sign Out
+              </button>
+            </div>
+
+            <!-- Wallet Section (4-Column KPI Strip + Withdrawal) -->
+            <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 class="font-display text-lg font-bold text-slate-950">Tester Wallet</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Live balance across credited reviews, pending 6-hour holds, and missed-day fines.</p>
+                </div>
+                <div class="text-xs font-medium text-slate-600">
+                  30-Day Withdrawal Cycle: <span class="font-mono-tabular font-semibold text-slate-900">Day ${Math.min(30, elapsedDays)} of 30</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+                <div class="p-6">
+                  <p class="text-xs font-medium text-slate-500">Net Balance</p>
+                  <p class="font-mono-tabular text-2xl sm:text-3xl font-bold text-slate-950 mt-2">${formatCurrency(wallet.netBalance)}</p>
+                  <p class="text-xs text-slate-500 mt-1">${wallet.withdrawnTotal > 0 ? 'Withdrawn: ' + formatCurrency(wallet.withdrawnTotal) : 'Available after 30-day cycle'}</p>
+                </div>
+                <div class="p-6">
+                  <p class="text-xs font-medium text-slate-500">Credited Reviews</p>
+                  <p class="font-mono-tabular text-2xl sm:text-3xl font-bold text-emerald-700 mt-2">${formatCurrency(wallet.creditedTotal)}</p>
+                  <p class="text-xs text-slate-500 mt-1">${wallet.creditedCount} review${wallet.creditedCount === 1 ? '' : 's'} at ₹70 each</p>
+                </div>
+                <div class="p-6">
+                  <p class="text-xs font-medium text-slate-500">Pending 6-Hour Credits</p>
+                  <p class="font-mono-tabular text-2xl sm:text-3xl font-bold text-amber-700 mt-2">${formatCurrency(wallet.pendingTotal)}</p>
+                  <p class="text-xs text-slate-500 mt-1">
+                    ${
+                      wallet.nextPending
+                        ? `${wallet.pendingCount} pending &middot; Next in <span class="font-mono-tabular font-semibold text-slate-800" data-countdown-target="${wallet.nextPending.creditAt}">${formatDuration(wallet.nextPending.creditAt - now)}</span>`
+                        : '0 reviews awaiting 6h credit'
+                    }
+                  </p>
+                </div>
+                <div class="p-6">
+                  <p class="text-xs font-medium text-slate-500">Missed-Day Fines</p>
+                  <p class="font-mono-tabular text-2xl sm:text-3xl font-bold text-red-700 mt-2">-${formatCurrency(wallet.finesTotal)}</p>
+                  <p class="text-xs text-slate-500 mt-1">${wallet.missedCount} missed day${wallet.missedCount === 1 ? '' : 's'} at ₹10 each</p>
+                </div>
+              </div>
+
+              <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="text-xs text-slate-600">
+                  <span class="font-semibold text-slate-800">Bank Credit Note:</span> UPI withdrawals unlock after 30 days and are credited to your bank account within <strong>12 hours</strong>.
+                </div>
+                <button
+                  type="button"
+                  id="upi-withdraw-btn"
+                  ${withdrawalUnlocked ? '' : 'disabled'}
+                  class="min-h-[42px] px-5 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                    withdrawalUnlocked
+                      ? 'bg-emerald-700 hover:bg-emerald-800 text-white cursor-pointer'
+                      : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                  }"
+                >
+                  ${
+                    elapsedDays < 30
+                      ? `Withdraw via UPI (Unlocks in ${daysRemaining}d)`
+                      : wallet.netBalance <= 0
+                      ? 'Withdraw via UPI (No Balance)'
+                      : `Withdraw ${formatCurrency(wallet.netBalance)} via UPI`
+                  }
+                </button>
+              </div>
+            </section>
+
+            <!-- Two-Column Workspace: ₹2 Verification / Testing Link + Daily Review Box -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <!-- Left: ₹2 Verification & Testing App Link -->
+              <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+                <div class="pb-4 border-b border-slate-100">
+                  <p class="text-xs font-medium text-blue-700 mb-1">App Verification &amp; Access</p>
+                  <h3 class="font-display text-lg font-bold text-slate-950">₹2 Verification &amp; Testing App</h3>
+                </div>
+
+                ${
+                  !tester.verifiedPayment
+                    ? `
+                      <div class="space-y-4">
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                          Complete a one-time <strong>₹2 payment</strong> via Razorpay Payment Link (UPI, GPay, PhonePe, Paytm, Card). After paying, Razorpay redirects you back here and your account is automatically verified in Firestore to start your <strong>6-hour timer</strong>.
+                        </p>
+
+                        <button type="button" id="razorpay-pay-2rs-btn" class="w-full min-h-[46px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer">
+                          Pay ₹2 via Razorpay Payment Link
+                        </button>
+                        <div id="razorpay-pay-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg p-3"></div>
+
+                        <details class="pt-2 border-t border-slate-100">
+                          <summary class="text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer select-none">
+                            Or pay manually via Admin UPI ID
+                          </summary>
+                          <div class="mt-3 space-y-3">
+                            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                              <div>
+                                <p class="text-xs text-slate-500">Verification UPI ID</p>
+                                <p class="font-mono-tabular text-sm font-semibold text-slate-950 mt-0.5">${escapeHtml(state.settings.verificationUpiId)}</p>
+                              </div>
+                              <button type="button" id="copy-verify-upi-btn" class="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer whitespace-nowrap shrink-0">
+                                Copy UPI ID
+                              </button>
+                            </div>
+                            <div>
+                              <label for="verify-utr-input" class="block text-xs font-medium text-slate-700 mb-1">UPI Reference / UTR <span class="text-slate-400 font-normal">(Optional)</span></label>
+                              <input id="verify-utr-input" type="text" maxlength="60" placeholder="e.g. 412890112233" class="font-mono-tabular w-full min-h-[40px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                            </div>
+                            <button type="button" id="confirm-2rs-btn" class="w-full min-h-[42px] px-4 py-2 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer">
+                              Confirm Manual ₹2 Payment &amp; Start 6-Hour Timer
+                            </button>
+                          </div>
+                        </details>
+                      </div>
+                    `
+                    : linkPending
+                    ? `
+                      <div class="space-y-4">
+                        <div class="p-4 rounded-lg bg-amber-50 border border-amber-200">
+                          <p class="text-xs font-semibold text-amber-800">Status: Verified in Firestore &middot; 6-Hour Timer Active</p>
+                          <p class="font-mono-tabular text-3xl font-bold text-slate-950 mt-2" data-countdown-target="${tester.linkUnlockAt}">
+                            ${formatDuration(tester.linkUnlockAt - now)}
+                          </p>
+                          <p class="text-xs text-slate-600 mt-2">
+                            Your private Testing App Link will unlock automatically when the 6-hour timer reaches 00:00:00.
+                          </p>
+                        </div>
+                        <div class="text-xs text-slate-500 space-y-1">
+                          ${tester.razorpayPaymentId ? `<p>Razorpay Payment ID: <span class="font-mono-tabular font-semibold text-slate-700">${escapeHtml(tester.razorpayPaymentId)}</span></p>` : ''}
+                          <p>Confirmed at: ${formatDateTime(tester.verifiedAt)}</p>
+                          <p>Unlock scheduled: ${formatDateTime(tester.linkUnlockAt)}</p>
+                          <p>Pass validity: 30 days (1 month) &middot; 1 app during Months 1–3</p>
+                        </div>
+                      </div>
+                    `
+                    : `
+                      <div class="space-y-4">
+                        <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200">
+                          <p class="text-xs font-semibold text-emerald-800">Status: Testing App Link Unlocked</p>
+                          <p class="text-sm text-slate-700 mt-1.5 break-all font-mono-tabular">${escapeHtml(state.settings.testingAppLink)}</p>
+                          <div class="mt-3 flex flex-wrap gap-2">
+                            <a href="${escapeHtml(isSafeHttpUrl(state.settings.testingAppLink) ? state.settings.testingAppLink : '#')}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] px-4 py-2 inline-flex items-center text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap">
+                              Open Testing App
+                            </a>
+                            <button type="button" id="copy-app-link-btn" class="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">
+                              Copy Link
+                            </button>
+                          </div>
+                        </div>
+
+                        <!-- 15-Minute Daily Testing Session Timer -->
+                        <div class="pt-4 border-t border-slate-100">
+                          <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-sm font-semibold text-slate-900">15-Minute Daily Testing Timer</span>
+                            <span id="daily-15m-display" class="font-mono-tabular text-lg font-bold text-blue-700">${formatMinutesSeconds(dailySessionSeconds)}</span>
+                          </div>
+                          <p class="text-xs text-slate-500 mb-3">Keep the app open for 15 minutes daily before submitting your ₹70 review.</p>
+                          <div class="flex items-center gap-2">
+                            <button type="button" id="daily-15m-toggle" class="min-h-[38px] px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
+                              ${dailySessionRunning ? 'Pause Timer' : 'Start 15-Min Session'}
+                            </button>
+                            <button type="button" id="daily-15m-reset" class="min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                              Reset
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    `
+                }
+              </div>
+
+              <!-- Right: Daily Review Box & Activity Ledger -->
+              <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+                <div class="pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-medium text-blue-700 mb-1">Daily QA Feedback</p>
+                    <h3 class="font-display text-lg font-bold text-slate-950">Daily Review Box</h3>
+                  </div>
+                  <span class="text-xs text-slate-500">₹70 credited after 6h &middot; ₹10 fine per missed day</span>
+                </div>
+
+                <form id="daily-review-form" class="space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                      <label for="review-notes" class="block text-sm font-medium text-slate-700 mb-1.5">Daily App Testing Review</label>
+                      <textarea id="review-notes" rows="3" required maxlength="1500" placeholder="Describe screens tested, performance, UI bugs, or crash observations during your 15-minute session..." class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"></textarea>
+                    </div>
+                    <div>
+                      <label for="review-rating" class="block text-sm font-medium text-slate-700 mb-1.5">Build Stability</label>
+                      <select id="review-rating" class="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700">
+                        <option value="5">5 / 5 &middot; Stable</option>
+                        <option value="4">4 / 5 &middot; Minor UI Glitch</option>
+                        <option value="3">3 / 5 &middot; Moderate Bug</option>
+                        <option value="2">2 / 5 &middot; Frequent Crash</option>
+                        <option value="1">1 / 5 &middot; Blocker</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <button type="submit" class="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+                      Submit Daily Review (+₹70 in 6h)
+                    </button>
+                    <button type="button" id="log-missed-day-btn" class="min-h-[42px] px-4 py-2 text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+                      Log Missed Day (-₹10 Fine)
+                    </button>
+                  </div>
+                </form>
+
+                <!-- Review & Fine History -->
+                <div class="pt-4 border-t border-slate-200">
+                  <h4 class="text-sm font-semibold text-slate-900 mb-3">Recent Reviews &amp; Fines</h4>
+                  ${renderTesterLedgerHtml(tester, now)}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        bindTesterWorkspaceEvents();
+      }
+
+      function renderTesterLedgerHtml(tester, now) {
+        const items = [];
+        (tester.reviews || []).forEach((r) => items.push({ ts: r.createdAt, kind: 'review', data: r }));
+        (tester.missedDays || []).forEach((m) => items.push({ ts: m.createdAt, kind: 'fine', data: m }));
+        (tester.withdrawals || []).forEach((w) => items.push({ ts: w.requestedAt, kind: 'withdrawal', data: w }));
+        items.sort((a, b) => b.ts - a.ts);
+
+        if (!items.length) {
+          return `<p class="text-sm text-slate-500 py-4">No reviews or missed days logged yet. Submit your first daily review above to start a 6-hour ₹70 credit timer.</p>`;
+        }
+
+        return `<div class="divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1">
+          ${items
+            .map((entry) => {
+              if (entry.kind === 'review') {
+                const r = entry.data;
+                const statusLabel = r.credited
+                  ? `<span class="text-xs font-semibold text-emerald-700">Credited +₹70</span>`
+                  : `<span class="text-xs font-semibold text-amber-700">Pending +₹70 in <span class="font-mono-tabular" data-countdown-target="${r.creditAt}">${formatDuration(r.creditAt - now)}</span></span>`;
+                return `
+                  <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-sm text-slate-900">${escapeHtml(r.text)}</p>
+                      <p class="text-xs text-slate-500 mt-0.5">Rating ${escapeHtml(r.rating)}/5 &middot; ${formatDateTime(r.createdAt)}</p>
+                    </div>
+                    <div class="shrink-0">${statusLabel}</div>
+                  </div>
+                `;
+              }
+              if (entry.kind === 'fine') {
+                const m = entry.data;
+                return `
+                  <div class="py-3 flex items-center justify-between gap-3">
+                    <div>
+                      <p class="text-sm font-medium text-slate-900">Missed Testing Day Logged</p>
+                      <p class="text-xs text-slate-500 mt-0.5">${formatDateTime(m.createdAt)}</p>
+                    </div>
+                    <span class="font-mono-tabular text-xs font-semibold text-red-700 shrink-0">-₹10 Fine</span>
+                  </div>
+                `;
+              }
+              const w = entry.data;
+              return `
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-medium text-slate-900">UPI Withdrawal to ${escapeHtml(w.upiId)}</p>
+                    <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(w.status)} &middot; ${formatDateTime(w.requestedAt)}</p>
+                  </div>
+                  <span class="font-mono-tabular text-xs font-semibold text-slate-900 shrink-0">-${formatCurrency(w.amount)}</span>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>`;
+      }
+
+      function bindTesterAuthEvents() {
+        const regForm = document.getElementById('tester-register-form');
+        const gateForm = document.getElementById('tester-gate-login-form');
+
+        if (regForm) {
+          regForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fullName = document.getElementById('reg-fullname').value.trim().slice(0, 120);
+            const whatsapp = document.getElementById('reg-whatsapp').value.trim().slice(0, 40);
+            const email = document.getElementById('reg-email').value.trim().toLowerCase().slice(0, 160);
+            const upiId = document.getElementById('reg-upi').value.trim().slice(0, 120);
+            const password = document.getElementById('reg-password').value;
+            const referCode = document.getElementById('reg-refer').value.trim();
+            const errEl = document.getElementById('reg-error');
+
+            errEl.classList.add('hidden');
+
+            if (referCode && !/^\d{6}$/.test(referCode)) {
+              errEl.textContent = 'Optional Reference Code must be exactly 6 numeric digits.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+
+            if (state.testers.some((t) => t.email.toLowerCase() === email)) {
+              errEl.textContent = 'An account with this Email ID is already registered. Please sign in on the right.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+
+            const newTester = {
+              id: uid('tst'),
+              fullName,
+              whatsapp,
+              email,
+              upiId,
+              password,
+              referredByCode: referCode || '',
+              ownReferCode: '',
+              verifiedPayment: false,
+              verifiedAt: null,
+              linkUnlockAt: null,
+              cycleStartAt: null,
+              reviews: [],
+              missedDays: [],
+              withdrawals: [],
+              createdAt: Date.now()
+            };
+
+            state.testers.push(newTester);
+
+            if (referCode) {
+              state.referralNotifications.unshift({
+                id: uid('refn'),
+                referrerCode: referCode,
+                joinedName: fullName,
+                joinedEmail: email,
+                createdAt: Date.now()
+              });
+            }
+
+            logActivity(
+              fullName,
+              'Tester',
+              'Tester Registered',
+              email + (referCode ? ' (Ref: ' + referCode + ')' : '')
+            );
+            saveState();
+            syncTesterToFirestore(newTester);
+
+            pendingGateEmail = email;
+            showToast('Registration complete! Please sign in via the Login Gate.');
+            renderTesterDesk();
+          });
+        }
+
+        if (gateForm) {
+          gateForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('gate-email').value.trim().toLowerCase();
+            const password = document.getElementById('gate-password').value;
+            const errEl = document.getElementById('gate-login-error');
+
+            const found = state.testers.find(
+              (t) => t.email.toLowerCase() === email && t.password === password
+            );
+
+            if (!found) {
+              errEl.textContent = 'Invalid Email ID or Password. Please check your registered credentials.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+
+            state.activeTesterEmail = found.email;
+            pendingGateEmail = '';
+            if (pendingPaymentSuccessReturn) {
+              const txId = pendingPaymentReturnTxId;
+              pendingPaymentSuccessReturn = false;
+              pendingPaymentReturnTxId = '';
+              applyRazorpaySuccessVerification(found, txId);
+              return;
+            }
+            logActivity(found.fullName, 'Tester', 'Tester Logged In', found.email);
+            saveState();
+            renderHeaderSession();
+            renderTesterDesk();
+            showToast('Testing workspace unlocked.');
+          });
+        }
+      }
+
+      function bindTesterWorkspaceEvents() {
+        const tester = getActiveTester();
+        if (!tester) return;
+
+        const logoutBtn = document.getElementById('tester-logout-btn');
+        if (logoutBtn) {
+          logoutBtn.addEventListener('click', () => {
+            logActivity(tester.fullName, 'Tester', 'Tester Signed Out', tester.email);
+            state.activeTesterEmail = null;
+            stopDailySessionTimer();
+            saveState();
+            renderHeaderSession();
+            renderTesterDesk();
+            showToast('Signed out of Tester Desk.');
+          });
+        }
+
+        const razorpayBtn = document.getElementById('razorpay-pay-2rs-btn');
+        if (razorpayBtn) {
+          razorpayBtn.addEventListener('click', () => {
+            const errBox = document.getElementById('razorpay-pay-error');
+            errBox.classList.add('hidden');
+            const paymentUrl = (state.settings.razorpayPaymentLink || '').trim();
+
+            if (!isSafeHttpUrl(paymentUrl)) {
+              errBox.textContent =
+                'Admin has not configured a Razorpay ₹2 Payment Link URL yet. Ask Admin to save it in Admin Dashboard → Platform Settings, or use the Manual UPI option below.';
+              errBox.classList.remove('hidden');
+              return;
+            }
+
+            try {
+              localStorage.setItem(PENDING_PAYMENT_EMAIL_KEY, tester.email);
+            } catch (_) {}
+
+            logActivity(tester.fullName, 'Tester', 'Redirected to Razorpay ₹2 Payment Link', tester.email);
+            saveState();
+            window.location.href = paymentUrl;
+          });
+        }
+
+        const copyUpiBtn = document.getElementById('copy-verify-upi-btn');
+        if (copyUpiBtn) {
+          copyUpiBtn.addEventListener('click', () =>
+            copyText(state.settings.verificationUpiId, 'Verification UPI ID')
+          );
+        }
+
+        const confirm2RsBtn = document.getElementById('confirm-2rs-btn');
+        if (confirm2RsBtn) {
+          confirm2RsBtn.addEventListener('click', () => {
+            const utr = (document.getElementById('verify-utr-input')?.value || '').trim();
+            const now = Date.now();
+            tester.verifiedPayment = true;
+            tester.verifiedAt = now;
+            tester.linkUnlockAt = now + SIX_HOURS_MS;
+            tester.cycleStartAt = now;
+            logActivity(
+              tester.fullName,
+              'Tester',
+              '₹2 Manual Verification Confirmed',
+              '6-hour link unlock timer started' + (utr ? ' · UTR ' + utr : '')
+            );
+            saveState();
+            syncTesterToFirestore(tester);
+            renderTesterDesk();
+            showToast('₹2 Verification confirmed! Testing link unlocks in 6 hours.');
+          });
+        }
+
+        const copyLinkBtn = document.getElementById('copy-app-link-btn');
+        if (copyLinkBtn) {
+          copyLinkBtn.addEventListener('click', () =>
+            copyText(state.settings.testingAppLink, 'Testing App Link')
+          );
+        }
+
+        const toggle15Btn = document.getElementById('daily-15m-toggle');
+        if (toggle15Btn) {
+          toggle15Btn.addEventListener('click', () => {
+            if (dailySessionRunning) stopDailySessionTimer();
+            else startDailySessionTimer();
+            renderTesterDesk();
+          });
+        }
+
+        const reset15Btn = document.getElementById('daily-15m-reset');
+        if (reset15Btn) {
+          reset15Btn.addEventListener('click', () => {
+            stopDailySessionTimer();
+            dailySessionSeconds = FIFTEEN_MINS_SEC;
+            renderTesterDesk();
+          });
+        }
+
+        const reviewForm = document.getElementById('daily-review-form');
+        if (reviewForm) {
+          reviewForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = document.getElementById('review-notes').value.trim().slice(0, 1500);
+            const rating = document.getElementById('review-rating').value;
+            if (!text) return;
+
+            const now = Date.now();
+            tester.reviews.push({
+              id: uid('rev'),
+              text,
+              rating,
+              createdAt: now,
+              creditAt: now + SIX_HOURS_MS,
+              credited: false,
+              amount: 70
+            });
+            logActivity(
+              tester.fullName,
+              'Tester',
+              'Daily Review Submitted',
+              '₹70 credit scheduled in 6 hours (' + rating + '/5)'
+            );
+            saveState();
+            renderTesterDesk();
+            showToast('Daily review submitted! ₹70 will credit in 6 hours.');
+          });
+        }
+
+        const missedBtn = document.getElementById('log-missed-day-btn');
+        if (missedBtn) {
+          missedBtn.addEventListener('click', () => {
+            tester.missedDays.push({
+              id: uid('miss'),
+              note: 'Missed daily 15-min testing requirement',
+              createdAt: Date.now(),
+              fine: 10
+            });
+            logActivity(
+              tester.fullName,
+              'Tester',
+              'Missed Day Logged',
+              '₹10 fine applied to wallet'
+            );
+            saveState();
+            renderTesterDesk();
+            showToast('Missed day logged. ₹10 fine deducted from wallet.', 'warning');
+          });
+        }
+
+        const withdrawBtn = document.getElementById('upi-withdraw-btn');
+        if (withdrawBtn && !withdrawBtn.disabled) {
+          withdrawBtn.addEventListener('click', () => {
+            const wallet = computeWallet(tester);
+            if (wallet.netBalance <= 0) return;
+            tester.withdrawals.push({
+              id: uid('wd'),
+              amount: wallet.netBalance,
+              upiId: tester.upiId,
+              requestedAt: Date.now(),
+              status: 'Processing · 12-Hour Bank Credit'
+            });
+            logActivity(
+              tester.fullName,
+              'Tester',
+              'UPI Withdrawal Requested',
+              formatCurrency(wallet.netBalance) + ' to ' + tester.upiId
+            );
+            saveState();
+            renderTesterDesk();
+            showToast('Withdrawal submitted! Bank credit arrives within 12 hours.');
+          });
+        }
+      }
+
+      function startDailySessionTimer() {
+        if (dailySessionInterval) clearInterval(dailySessionInterval);
+        dailySessionRunning = true;
+        dailySessionInterval = setInterval(() => {
+          if (dailySessionSeconds > 0) {
+            dailySessionSeconds -= 1;
+            const disp = document.getElementById('daily-15m-display');
+            if (disp) disp.textContent = formatMinutesSeconds(dailySessionSeconds);
+          } else {
+            stopDailySessionTimer();
+            showToast('15-minute daily testing session completed! You can now post your review.');
+            renderTesterDesk();
+          }
+        }, 1000);
+      }
+
+      function stopDailySessionTimer() {
+        dailySessionRunning = false;
+        if (dailySessionInterval) {
+          clearInterval(dailySessionInterval);
+          dailySessionInterval = null;
+        }
+      }
+
+      // ---------- App Client View & Request Flow ----------
+      function renderAppClientView() {
+        const container = document.getElementById('view-app-client');
+        const requests = state.clientRequests || [];
+
+        container.innerHTML = `
+          <div class="space-y-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+              <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <p class="text-xs font-medium text-blue-700 mb-2">01. Engineering &amp; Release</p>
+                  <h2 class="font-display text-2xl font-bold text-slate-950">App Build</h2>
+                  <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+                    Full-cycle mobile and web application engineering tailored for Play Store and App Store readiness, including backend integrations, responsive UI, and QA instrumentation.
+                  </p>
+                  <ul class="mt-5 space-y-2 text-sm text-slate-700 border-t border-slate-100 pt-4">
+                    <li>&middot; Android, iOS &amp; Web SPA architecture</li>
+                    <li>&middot; Release-signed APK / AAB &amp; staging pipelines</li>
+                    <li>&middot; Crashlytics &amp; production smoke verification</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <p class="text-xs font-medium text-blue-700 mb-2">02. Closed Beta &amp; Compliance</p>
+                  <h2 class="font-display text-2xl font-bold text-slate-950">App Testing</h2>
+                  <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+                    Verified human testers run 15-minute daily sessions across 30-day cycles, delivering actionable usability logs, defect reports, and Google Play closed-testing continuity.
+                  </p>
+                  <ul class="mt-5 space-y-2 text-sm text-slate-700 border-t border-slate-100 pt-4">
+                    <li>&middot; Verified UPI-screened human QA cohort</li>
+                    <li>&middot; Daily structured review &amp; regression notes</li>
+                    <li>&middot; Direct Admin coordination &amp; launch approval</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary Client Request CTA Banner -->
+            <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+              <div>
+                <h3 class="font-display text-xl font-bold text-slate-950">Commission a Build or Closed Beta Run</h3>
+                <p class="text-sm text-slate-600 mt-1">
+                  Submit your project brief and requirements. Requests enter Pending Admin Approval until accepted by NexaTest Labs.
+                </p>
+              </div>
+              <button
+                type="button"
+                id="open-client-request-modal-btn"
+                class="min-h-[44px] px-6 py-3 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Start App Build &amp; Testing Request
+              </button>
+            </div>
+
+            <!-- Submitted Client Requests -->
+            <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+                <div>
+                  <h3 class="font-display text-lg font-bold text-slate-950">Submitted Client Requests</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Track approval status in real time.</p>
+                </div>
+                <span class="font-mono-tabular text-xs font-medium text-slate-600">${requests.length} Total</span>
+              </div>
+
+              ${
+                !requests.length
+                  ? `<div class="p-8 text-center">
+                      <p class="text-sm text-slate-600">No build or testing requests submitted yet.</p>
+                      <p class="text-xs text-slate-500 mt-1">Click "Start App Build &amp; Testing Request" above to submit your first project.</p>
+                    </div>`
+                  : `<div class="divide-y divide-slate-200">
+                      ${requests
+                        .map((req) => {
+                          const accepted = req.status === 'Accepted';
+                          return `
+                            <div class="p-6 flex flex-col md:flex-row md:items-start justify-between gap-4">
+                              <div class="space-y-1.5 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                                  <span class="font-semibold text-slate-900">${escapeHtml(req.serviceNeeded)}</span>
+                                  <span aria-hidden="true">&middot;</span>
+                                  <span>${escapeHtml(req.nameOrCompany)}</span>
+                                  <span aria-hidden="true">&middot;</span>
+                                  <span>${formatDateTime(req.createdAt)}</span>
+                                </div>
+                                <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(req.requirements)}</p>
+                                <p class="text-xs text-slate-500">
+                                  Gmail: ${escapeHtml(req.gmail)} &middot; WhatsApp: ${escapeHtml(req.whatsapp)} &middot; UPI/Ref: <span class="font-mono-tabular">${escapeHtml(req.upiIdOrRef)}</span>
+                                </p>
+                              </div>
+                              <div class="shrink-0">
+                                <span class="text-xs font-semibold ${accepted ? 'text-emerald-700' : 'text-amber-700'}">
+                                  Status: ${escapeHtml(req.status)}
+                                </span>
+                              </div>
+                            </div>
+                          `;
+                        })
+                        .join('')}
+                    </div>`
+              }
+            </div>
+          </div>
+        `;
+
+        document
+          .getElementById('open-client-request-modal-btn')
+          .addEventListener('click', openClientRequestModal);
+      }
+
+      // ---------- Modal Engine ----------
+      function openModal(title, bodyHtml, maxWidthClass) {
+        const backdrop = document.getElementById('modal-backdrop');
+        const panel = document.getElementById('modal-panel');
+        const titleEl = document.getElementById('modal-title');
+        const bodyEl = document.getElementById('modal-body');
+
+        panel.className =
+          'bg-white border border-slate-200 rounded-xl shadow-xl w-full my-auto overflow-hidden ' +
+          (maxWidthClass || 'max-w-xl');
+        titleEl.textContent = title;
+        bodyEl.innerHTML = bodyHtml;
+        backdrop.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        document.getElementById('modal-backdrop').classList.add('hidden');
+        document.getElementById('modal-body').innerHTML = '';
+      }
+
+      // ---------- Client Request Modal ----------
+      function openClientRequestModal() {
+        const cp = state.activeClientProfile;
+        openModal(
+          'Start App Build & Testing Request',
+          `
+            <form id="client-request-form" class="space-y-4">
+              <div>
+                <label for="cr-service" class="block text-sm font-medium text-slate-700 mb-1.5">Service Needed</label>
+                <select id="cr-service" required class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700">
+                  <option value="App Build">App Build</option>
+                  <option value="App Testing">App Testing</option>
+                  <option value="App Build & App Testing">App Build &amp; App Testing</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="cr-name" class="block text-sm font-medium text-slate-700 mb-1.5">Name / Company</label>
+                  <input id="cr-name" type="text" required maxlength="120" value="${escapeHtml(cp ? cp.name : '')}" placeholder="Acme Apps Pvt Ltd" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                </div>
+                <div>
+                  <label for="cr-gmail" class="block text-sm font-medium text-slate-700 mb-1.5">Gmail</label>
+                  <input id="cr-gmail" type="email" required maxlength="160" value="${escapeHtml(cp ? cp.email : '')}" placeholder="team@gmail.com" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="cr-whatsapp" class="block text-sm font-medium text-slate-700 mb-1.5">WhatsApp</label>
+                  <input id="cr-whatsapp" type="tel" required maxlength="40" value="${escapeHtml(cp ? cp.whatsapp : '')}" placeholder="+91 9876543210" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                </div>
+                <div>
+                  <label for="cr-upi" class="block text-sm font-medium text-slate-700 mb-1.5">UPI ID / Ref</label>
+                  <input id="cr-upi" type="text" required maxlength="120" value="${escapeHtml(cp ? cp.upiId : '')}" placeholder="company@upi or TXN ref" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                </div>
+              </div>
+              <div>
+                <label for="cr-requirements" class="block text-sm font-medium text-slate-700 mb-1.5">Requirements</label>
+                <textarea id="cr-requirements" rows="4" required maxlength="2000" placeholder="Describe app scope, target platforms, tester count, or timeline..." class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"></textarea>
+              </div>
+              <div class="pt-2 flex items-center justify-end gap-3">
+                <button type="button" id="cr-cancel-btn" class="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                  Cancel
+                </button>
+                <button type="submit" class="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer">
+                  Submit Request
+                </button>
+              </div>
+            </form>
+          `
+        );
+
+        document.getElementById('cr-cancel-btn').addEventListener('click', closeModal);
+        document.getElementById('client-request-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const serviceNeeded = document.getElementById('cr-service').value;
+          const nameOrCompany = document.getElementById('cr-name').value.trim().slice(0, 120);
+          const gmail = document.getElementById('cr-gmail').value.trim().toLowerCase().slice(0, 160);
+          const whatsapp = document.getElementById('cr-whatsapp').value.trim().slice(0, 40);
+          const upiIdOrRef = document.getElementById('cr-upi').value.trim().slice(0, 120);
+          const requirements = document.getElementById('cr-requirements').value.trim().slice(0, 2000);
+          const reqId = sanitizeDocId(uid('req'));
+
+          state.clientRequests.unshift({
+            id: reqId,
+            serviceNeeded,
+            nameOrCompany,
+            gmail,
+            whatsapp,
+            upiIdOrRef,
+            requirements,
+            status: 'Pending Admin Approval',
+            createdAt: Date.now(),
+            acceptedAt: null
+          });
+
+          if (!state.activeClientProfile) {
+            state.activeClientProfile = {
+              name: nameOrCompany,
+              email: gmail,
+              whatsapp,
+              upiId: upiIdOrRef
+            };
+          }
+
+          if (db && firebaseUser && firebaseUser.emailVerified) {
+            try {
+              await setDoc(doc(db, 'clientRequests', reqId), {
+                ownerId: firebaseUser.uid,
+                serviceNeeded,
+                nameOrCompany,
+                gmail,
+                whatsapp,
+                upiIdOrRef,
+                requirements,
+                status: 'Pending Admin Approval',
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              });
+            } catch (error) {
+              try {
+                handleFirestoreError(error, OperationType.CREATE, 'clientRequests/' + reqId);
+              } catch (_) {}
+            }
+          }
+
+          logActivity(
+            nameOrCompany,
+            'App Client',
+            'Submitted Client Request',
+            serviceNeeded + ' (' + gmail + ')'
+          );
+          saveState();
+          closeModal();
+          renderHeaderSession();
+          renderAppClientView();
+          showToast('Request submitted with status: Pending Admin Approval.');
+        });
+      }
+
+      // ---------- Profile Modal (Wallet Access Restricted) ----------
+      function openProfileModal() {
+        const tester = getActiveTester();
+        const client = state.activeClientProfile;
+        const profile = tester
+          ? {
+              role: 'App Tester',
+              name: tester.fullName,
+              whatsapp: tester.whatsapp,
+              email: tester.email,
+              upiId: tester.upiId
+            }
+          : client
+          ? {
+              role: 'App Client',
+              name: client.name,
+              whatsapp: client.whatsapp || 'Not set',
+              email: client.email,
+              upiId: client.upiId || 'Not set'
+            }
+          : null;
+
+        if (!profile) {
+          openModal(
+            'Profile',
+            `
+              <div class="space-y-4">
+                <p class="text-sm text-slate-600">
+                  No active Tester or App Client profile is currently signed in. Register in Tester Desk or sign in via the Login Portal to manage your personal details.
+                </p>
+                <div class="flex flex-wrap gap-3 pt-2">
+                  <button type="button" id="prof-open-login-btn" class="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer">
+                    Open Login Portal
+                  </button>
+                  <button type="button" id="prof-close-btn" class="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                    Close
+                  </button>
+                </div>
+              </div>
+            `
+          );
+          document.getElementById('prof-close-btn').addEventListener('click', closeModal);
+          document.getElementById('prof-open-login-btn').addEventListener('click', () => {
+            closeModal();
+            openFullscreenUserLogin();
+          });
+          return;
+        }
+
+        renderProfileModalContent(profile, false);
+      }
+
+      function renderProfileModalContent(profile, editing) {
+        openModal(
+          'Personal Profile',
+          `
+            <div class="space-y-5">
+              <div class="flex items-center justify-between gap-4 pb-3 border-b border-slate-100">
+                <div>
+                  <p class="text-xs font-medium text-blue-700">${escapeHtml(profile.role)}</p>
+                  <h3 class="font-display text-lg font-bold text-slate-950">${escapeHtml(profile.name)}</h3>
+                </div>
+                <button type="button" id="toggle-edit-profile-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+                  ${editing ? 'Cancel Edit' : 'Change Your Details'}
+                </button>
+              </div>
+
+              ${
+                !editing
+                  ? `
+                    <dl class="divide-y divide-slate-100 text-sm">
+                      <div class="py-3 flex justify-between gap-4">
+                        <dt class="text-slate-500">Full Name</dt>
+                        <dd class="font-medium text-slate-950 text-right">${escapeHtml(profile.name)}</dd>
+                      </div>
+                      <div class="py-3 flex justify-between gap-4">
+                        <dt class="text-slate-500">WhatsApp Number</dt>
+                        <dd class="font-mono-tabular font-medium text-slate-950 text-right">${escapeHtml(profile.whatsapp)}</dd>
+                      </div>
+                      <div class="py-3 flex justify-between gap-4">
+                        <dt class="text-slate-500">Email ID</dt>
+                        <dd class="font-medium text-slate-950 text-right">${escapeHtml(profile.email)}</dd>
+                      </div>
+                      <div class="py-3 flex justify-between gap-4">
+                        <dt class="text-slate-500">UPI ID</dt>
+                        <dd class="font-mono-tabular font-medium text-slate-950 text-right">${escapeHtml(profile.upiId)}</dd>
+                      </div>
+                    </dl>
+                  `
+                  : `
+                    <form id="profile-edit-form" class="space-y-4">
+                      <div>
+                        <label for="prof-name" class="block text-sm font-medium text-slate-700 mb-1.5">Name</label>
+                        <input id="prof-name" type="text" required maxlength="120" value="${escapeHtml(profile.name)}" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                      </div>
+                      <div>
+                        <label for="prof-whatsapp" class="block text-sm font-medium text-slate-700 mb-1.5">WhatsApp</label>
+                        <input id="prof-whatsapp" type="tel" required maxlength="40" value="${escapeHtml(profile.whatsapp === 'Not set' ? '' : profile.whatsapp)}" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                      </div>
+                      <div>
+                        <label for="prof-email" class="block text-sm font-medium text-slate-700 mb-1.5">Email</label>
+                        <input id="prof-email" type="email" required maxlength="160" value="${escapeHtml(profile.email)}" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                      </div>
+                      <div>
+                        <label for="prof-upi" class="block text-sm font-medium text-slate-700 mb-1.5">UPI ID</label>
+                        <input id="prof-upi" type="text" required maxlength="120" value="${escapeHtml(profile.upiId === 'Not set' ? '' : profile.upiId)}" class="w-full min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                      </div>
+                      <div class="pt-2 flex justify-end gap-3">
+                        <button type="submit" class="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer">
+                          Save Details
+                        </button>
+                      </div>
+                    </form>
+                  `
+              }
+            </div>
+          `
+        );
+
+        document.getElementById('toggle-edit-profile-btn').addEventListener('click', () => {
+          renderProfileModalContent(profile, !editing);
+        });
+
+        const editForm = document.getElementById('profile-edit-form');
+        if (editForm) {
+          editForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newName = document.getElementById('prof-name').value.trim().slice(0, 120);
+            const newWhatsapp = document.getElementById('prof-whatsapp').value.trim().slice(0, 40);
+            const newEmail = document.getElementById('prof-email').value.trim().toLowerCase().slice(0, 160);
+            const newUpi = document.getElementById('prof-upi').value.trim().slice(0, 120);
+
+            const activeTester = getActiveTester();
+            if (activeTester) {
+              activeTester.fullName = newName;
+              activeTester.whatsapp = newWhatsapp;
+              activeTester.email = newEmail;
+              activeTester.upiId = newUpi;
+              state.activeTesterEmail = newEmail;
+              logActivity(newName, 'Tester', 'Updated Profile Details', newEmail);
+              syncTesterToFirestore(activeTester);
+              renderTesterDesk();
+            } else if (state.activeClientProfile) {
+              state.activeClientProfile = {
+                name: newName,
+                whatsapp: newWhatsapp,
+                email: newEmail,
+                upiId: newUpi
+              };
+              logActivity(newName, 'App Client', 'Updated Profile Details', newEmail);
+            }
+
+            saveState();
+            renderHeaderSession();
+            showToast('Profile details updated.');
+            renderProfileModalContent(
+              {
+                role: profile.role,
+                name: newName,
+                whatsapp: newWhatsapp,
+                email: newEmail,
+                upiId: newUpi
+              },
+              false
+            );
+          });
+        }
+      }
+
+      // ---------- Refer Modal ----------
+      function openReferModal() {
+        const activeTester = getActiveTester();
+        const currentCode =
+          (activeTester && activeTester.ownReferCode) || state.savedReferCode || '';
+        const siteUrl = window.location.href.split('#')[0];
+        const shareText = currentCode
+          ? `Join NexaTest Labs (App Build, QA & Beta Testing) using my 6-digit Reference ID: ${currentCode}. Register here: ${siteUrl}`
+          : `Join NexaTest Labs (App Build, QA & Beta Testing). Register here: ${siteUrl}`;
+        const waHref = 'https://wa.me/?text=' + encodeURIComponent(shareText);
+
+        const matchingNotifications = currentCode
+          ? state.referralNotifications.filter((n) => n.referrerCode === currentCode)
+          : [];
+
+        const friendsCount = Math.max(1, Number(state.referCalcFriends) || 1);
+        const dailyEarning = Math.max(1, Number(state.referCalcDaily) || 70);
+        const yearlyPerFriend = dailyEarning * 365;
+        const fivePercentPerFriend = yearlyPerFriend * 0.05;
+        const totalFivePercent = fivePercentPerFriend * friendsCount;
+
+        openModal(
+          'Refer & Earn 5% Yearly Commission',
+          `
+            <div class="space-y-6">
+              <div>
+                <h3 class="text-sm font-semibold text-slate-950 mb-1">Your 6-Digit Reference Code</h3>
+                <p class="text-xs text-slate-500 mb-3">Save any 6-digit numeric code to track friends who join with your Reference ID.</p>
+                <form id="refer-code-form" class="flex flex-col sm:flex-row gap-2">
+                  <input
+                    id="refer-code-input"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="6"
+                    required
+                    value="${escapeHtml(currentCode)}"
+                    placeholder="Enter 6 digits (e.g. 849201)"
+                    class="font-mono-tabular flex-1 min-h-[42px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"
+                  />
+                  <button type="submit" class="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer">
+                    Save 6-Digit Code
+                  </button>
+                </form>
+                <div id="refer-code-error" class="hidden text-xs font-medium text-red-600 mt-1.5"></div>
+              </div>
+
+              <div class="pt-4 border-t border-slate-200 space-y-3">
+                <h3 class="text-sm font-semibold text-slate-950">Share via WhatsApp</h3>
+                <p class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3 break-words">
+                  ${escapeHtml(shareText)}
+                </p>
+                <div class="flex flex-wrap gap-2">
+                  <a
+                    href="${escapeHtml(waHref)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="min-h-[42px] px-5 py-2 inline-flex items-center text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Refer to Your Friend (WhatsApp)
+                  </a>
+                  <button type="button" id="copy-refer-msg-btn" class="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                    Copy Invite Message
+                  </button>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-slate-200 space-y-3">
+                <h3 class="text-sm font-semibold text-slate-950">5% / 1-Year (365-Day) Earnings Calculator</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="calc-friends" class="block text-xs font-medium text-slate-600 mb-1">Referred Friends</label>
+                    <input id="calc-friends" type="number" min="1" max="500" value="${friendsCount}" class="font-mono-tabular w-full min-h-[40px] px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                  </div>
+                  <div>
+                    <label for="calc-daily" class="block text-xs font-medium text-slate-600 mb-1">Daily Friend Earnings (₹)</label>
+                    <input id="calc-daily" type="number" min="1" max="10000" value="${dailyEarning}" class="font-mono-tabular w-full min-h-[40px] px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                  </div>
+                </div>
+                <div id="refer-calc-summary" class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                  <div class="flex justify-between gap-2 text-slate-600">
+                    <span>1-Year Friend Earnings (365 days &times; ${formatCurrency(dailyEarning)})</span>
+                    <span class="font-mono-tabular font-semibold text-slate-900">${formatCurrency(yearlyPerFriend)} / friend</span>
+                  </div>
+                  <div class="flex justify-between gap-2 text-slate-600">
+                    <span>5% Referral Commission per Friend (1 Year)</span>
+                    <span class="font-mono-tabular font-semibold text-slate-900">${formatCurrency(fivePercentPerFriend)}</span>
+                  </div>
+                  <div class="flex justify-between gap-2 pt-1.5 border-t border-slate-200 text-sm font-bold text-emerald-700">
+                    <span>Total 5% / 1-Year Commission (${friendsCount} friend${friendsCount === 1 ? '' : 's'})</span>
+                    <span class="font-mono-tabular">${formatCurrency(totalFivePercent)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-4 border-t border-slate-200">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <h3 class="text-sm font-semibold text-slate-950">Referral Join Notifications</h3>
+                  <span class="font-mono-tabular text-xs text-slate-500">${matchingNotifications.length} Joined</span>
+                </div>
+                ${
+                  !currentCode
+                    ? `<p class="text-xs text-slate-500">Save your 6-digit Reference Code above to view join notifications.</p>`
+                    : !matchingNotifications.length
+                    ? `<p class="text-xs text-slate-500">No testers have registered with code <span class="font-mono-tabular font-semibold">${escapeHtml(currentCode)}</span> yet.</p>`
+                    : `<div class="divide-y divide-slate-100 max-h-40 overflow-y-auto">
+                        ${matchingNotifications
+                          .map(
+                            (n) => `
+                            <div class="py-2 flex items-center justify-between gap-2 text-xs">
+                              <div>
+                                <span class="font-semibold text-slate-900">${escapeHtml(n.joinedName)}</span>
+                                <span class="text-slate-500"> (${escapeHtml(n.joinedEmail)}) joined via ${escapeHtml(n.referrerCode)}</span>
+                              </div>
+                              <span class="text-slate-400 shrink-0">${formatDateTime(n.createdAt)}</span>
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>`
+                }
+              </div>
+            </div>
+          `,
+          'max-w-xl'
+        );
+
+        document.getElementById('refer-code-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const code = document.getElementById('refer-code-input').value.trim();
+          const errEl = document.getElementById('refer-code-error');
+          if (!/^\d{6}$/.test(code)) {
+            errEl.textContent = 'Reference code must be exactly 6 numeric digits (e.g. 123456).';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          state.savedReferCode = code;
+          const tester = getActiveTester();
+          if (tester) tester.ownReferCode = code;
+          logActivity(
+            tester ? tester.fullName : 'User',
+            tester ? 'Tester' : 'Visitor',
+            'Saved 6-Digit Refer Code',
+            'Code: ' + code
+          );
+          saveState();
+          showToast('6-digit Reference Code saved.');
+          openReferModal();
+        });
+
+        document.getElementById('copy-refer-msg-btn').addEventListener('click', () => {
+          copyText(shareText, 'WhatsApp invite message');
+        });
+
+        function updateCalc() {
+          const f = Math.max(1, Number(document.getElementById('calc-friends').value) || 1);
+          const d = Math.max(1, Number(document.getElementById('calc-daily').value) || 70);
+          state.referCalcFriends = f;
+          state.referCalcDaily = d;
+          saveState();
+          const yr = d * 365;
+          const fiveOne = yr * 0.05;
+          const total = fiveOne * f;
+          document.getElementById('refer-calc-summary').innerHTML = `
+            <div class="flex justify-between gap-2 text-slate-600">
+              <span>1-Year Friend Earnings (365 days &times; ${formatCurrency(d)})</span>
+              <span class="font-mono-tabular font-semibold text-slate-900">${formatCurrency(yr)} / friend</span>
+            </div>
+            <div class="flex justify-between gap-2 text-slate-600">
+              <span>5% Referral Commission per Friend (1 Year)</span>
+              <span class="font-mono-tabular font-semibold text-slate-900">${formatCurrency(fiveOne)}</span>
+            </div>
+            <div class="flex justify-between gap-2 pt-1.5 border-t border-slate-200 text-sm font-bold text-emerald-700">
+              <span>Total 5% / 1-Year Commission (${f} friend${f === 1 ? '' : 's'})</span>
+              <span class="font-mono-tabular">${formatCurrency(total)}</span>
+            </div>
+          `;
+        }
+
+        document.getElementById('calc-friends').addEventListener('input', updateCalc);
+        document.getElementById('calc-daily').addEventListener('input', updateCalc);
+      }
+
+      // ---------- 3-Dots Menu Modals (Privacy, Help Box, Review Box) ----------
+      function openPrivacyModal() {
+        openModal(
+          'Privacy Policy — NexaTest Labs',
+          `
+            <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
+              <p>
+                <strong>1. Information We Collect:</strong> NexaTest Labs collects tester and client registration details including Full Name, WhatsApp Number, Gmail/Email ID, UPI ID, and project requirement notes strictly to coordinate application builds, closed beta testing, and payout settlements.
+              </p>
+              <p>
+                <strong>2. Testing Confidentiality &amp; NDA:</strong> Private testing app links unlocked after the ₹2 verification and 6-hour timer are strictly confidential. Testers agree not to redistribute pre-release builds or screenshots outside NexaTest Labs review logs.
+              </p>
+              <p>
+                <strong>3. Payouts &amp; UPI Settlement:</strong> Daily review credits (₹70 after 6 hours) and missed-day deductions (₹10) are tracked transparently in your Tester Wallet. UPI withdrawals unlock after the 30-day testing cycle and settle within 12 hours.
+              </p>
+              <p>
+                <strong>4. Security &amp; Administration:</strong> Administrative access is secured by Firebase Email/Password authentication and Firestore security rules. Support inquiries submitted in Help Box are accessible only to authorized NexaTest Labs administrators.
+              </p>
+              <div class="pt-2 flex justify-end">
+                <button type="button" id="priv-close-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
+                  Understood
+                </button>
+              </div>
+            </div>
+          `
+        );
+        document.getElementById('priv-close-btn').addEventListener('click', closeModal);
+      }
+
+      function openHelpBoxModal() {
+        const tester = getActiveTester();
+        const client = state.activeClientProfile;
+        const defaultName = tester ? tester.fullName : client ? client.name : '';
+        const defaultEmail = tester ? tester.email : client ? client.email : '';
+        const messages = state.helpMessages || [];
+
+        openModal(
+          'Help Box — Contact NexaTest Labs',
+          `
+            <div class="space-y-6">
+              <form id="help-box-form" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="hb-name" class="block text-sm font-medium text-slate-700 mb-1.5">Your Name</label>
+                    <input id="hb-name" type="text" required maxlength="120" value="${escapeHtml(defaultName)}" placeholder="Your Name" class="w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                  </div>
+                  <div>
+                    <label for="hb-email" class="block text-sm font-medium text-slate-700 mb-1.5">Email ID</label>
+                    <input id="hb-email" type="email" required maxlength="160" value="${escapeHtml(defaultEmail)}" placeholder="name@gmail.com" class="w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                  </div>
+                </div>
+                <div>
+                  <label for="hb-category" class="block text-sm font-medium text-slate-700 mb-1.5">Topic</label>
+                  <select id="hb-category" class="w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700">
+                    <option value="₹2 Verification / Timer">₹2 Verification / 6-Hour Timer</option>
+                    <option value="Testing App Link">Testing App Link</option>
+                    <option value="Wallet & UPI Withdrawal">Wallet &amp; UPI Withdrawal</option>
+                    <option value="App Client Build / QA">App Client Build / QA</option>
+                    <option value="General Support">General Support</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="hb-message" class="block text-sm font-medium text-slate-700 mb-1.5">Message</label>
+                  <textarea id="hb-message" rows="3" required maxlength="2000" placeholder="Describe how our team can help..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"></textarea>
+                </div>
+                <div class="flex justify-end">
+                  <button type="submit" class="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer">
+                    Send to Help Box
+                  </button>
+                </div>
+              </form>
+
+              <div class="pt-4 border-t border-slate-200">
+                <h3 class="text-sm font-semibold text-slate-950 mb-3">Recent Help Box Tickets &amp; Replies</h3>
+                ${
+                  !messages.length
+                    ? `<p class="text-xs text-slate-500">No Help Box messages submitted yet.</p>`
+                    : `<div class="divide-y divide-slate-100 max-h-56 overflow-y-auto">
+                        ${messages
+                          .map(
+                            (m) => `
+                            <div class="py-3 space-y-1.5 text-xs">
+                              <div class="flex justify-between gap-2 text-slate-500">
+                                <span class="font-semibold text-slate-900">${escapeHtml(m.category)} &middot; ${escapeHtml(m.name)}</span>
+                                <span>${formatDateTime(m.createdAt)}</span>
+                              </div>
+                              <p class="text-sm text-slate-700">${escapeHtml(m.message)}</p>
+                              ${
+                                m.reply
+                                  ? `<div class="mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900">
+                                      <span class="font-semibold">Admin Reply:</span> ${escapeHtml(m.reply.text)}
+                                      <span class="block text-[11px] text-emerald-700 mt-0.5">${formatDateTime(m.reply.repliedAt)}</span>
+                                    </div>`
+                                  : `<span class="inline-block text-[11px] font-medium text-amber-700">Status: Awaiting Admin Reply</span>`
+                              }
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>`
+                }
+              </div>
+            </div>
+          `
+        );
+
+        document.getElementById('help-box-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const name = document.getElementById('hb-name').value.trim().slice(0, 120);
+          const email = document.getElementById('hb-email').value.trim().toLowerCase().slice(0, 160);
+          const category = document.getElementById('hb-category').value.slice(0, 80);
+          const message = document.getElementById('hb-message').value.trim().slice(0, 2000);
+          const msgId = sanitizeDocId(uid('hb'));
+
+          state.helpMessages.unshift({
+            id: msgId,
+            name,
+            email,
+            category,
+            message,
+            createdAt: Date.now(),
+            reply: null
+          });
+
+          if (db && firebaseUser && firebaseUser.emailVerified) {
+            try {
+              await setDoc(doc(db, 'helpMessages', msgId), {
+                ownerId: firebaseUser.uid,
+                name,
+                email,
+                category,
+                message,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              });
+            } catch (error) {
+              try {
+                handleFirestoreError(error, OperationType.CREATE, 'helpMessages/' + msgId);
+              } catch (_) {}
+            }
+          }
+
+          logActivity(name, 'User', 'Sent Help Box Message', category + ' (' + email + ')');
+          saveState();
+          showToast('Help Box message sent to Admin.');
+          openHelpBoxModal();
+        });
+      }
+
+      function openReviewBoxModal() {
+        const tester = getActiveTester();
+        const allReviews = [];
+        state.testers.forEach((t) => {
+          (t.reviews || []).forEach((r) => {
+            allReviews.push({
+              testerName: t.fullName,
+              rating: r.rating,
+              text: r.text,
+              createdAt: r.createdAt,
+              credited: r.credited
+            });
+          });
+        });
+        allReviews.sort((a, b) => b.createdAt - a.createdAt);
+
+        openModal(
+          'Review Box — Daily QA Feedback',
+          `
+            <div class="space-y-5">
+              ${
+                tester
+                  ? `
+                    <form id="modal-review-form" class="space-y-3 pb-4 border-b border-slate-200">
+                      <p class="text-xs text-slate-600">Posting as <strong>${escapeHtml(tester.fullName)}</strong>. Reviews credit ₹70 after 6 hours.</p>
+                      <textarea id="modal-rev-text" rows="3" required maxlength="1500" placeholder="Share today's app test review..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"></textarea>
+                      <div class="flex items-center justify-between gap-3">
+                        <select id="modal-rev-rating" class="min-h-[40px] px-3 py-1.5 text-sm border border-slate-300 rounded-lg">
+                          <option value="5">5 / 5 &middot; Stable</option>
+                          <option value="4">4 / 5 &middot; Minor Glitch</option>
+                          <option value="3">3 / 5 &middot; Moderate Bug</option>
+                          <option value="2">2 / 5 &middot; Crash</option>
+                          <option value="1">1 / 5 &middot; Blocker</option>
+                        </select>
+                        <button type="submit" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer">
+                          Post Daily Review (+₹70 in 6h)
+                        </button>
+                      </div>
+                    </form>
+                  `
+                  : `
+                    <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                      <p class="text-xs text-slate-600">Sign in to Tester Desk to post a daily ₹70 review.</p>
+                      <button type="button" id="rev-goto-login" class="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap cursor-pointer">
+                        Tester Login
+                      </button>
+                    </div>
+                  `
+              }
+
+              <div>
+                <h3 class="text-sm font-semibold text-slate-950 mb-2">Recent Verified Testing Reviews</h3>
+                ${
+                  !allReviews.length
+                    ? `<p class="text-xs text-slate-500">No daily testing reviews posted yet.</p>`
+                    : `<div class="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                        ${allReviews
+                          .slice(0, 20)
+                          .map(
+                            (rv) => `
+                            <div class="py-3 text-sm">
+                              <div class="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1">
+                                <span class="font-semibold text-slate-900">${escapeHtml(rv.testerName)} &middot; ${escapeHtml(rv.rating)}/5</span>
+                                <span>${formatDateTime(rv.createdAt)}</span>
+                              </div>
+                              <p class="text-slate-700">${escapeHtml(rv.text)}</p>
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>`
+                }
+              </div>
+            </div>
+          `
+        );
+
+        const gotoBtn = document.getElementById('rev-goto-login');
+        if (gotoBtn) {
+          gotoBtn.addEventListener('click', () => {
+            closeModal();
+            openFullscreenUserLogin();
+          });
+        }
+
+        const revForm = document.getElementById('modal-review-form');
+        if (revForm && tester) {
+          revForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = document.getElementById('modal-rev-text').value.trim().slice(0, 1500);
+            const rating = document.getElementById('modal-rev-rating').value;
+            const now = Date.now();
+            tester.reviews.push({
+              id: uid('rev'),
+              text,
+              rating,
+              createdAt: now,
+              creditAt: now + SIX_HOURS_MS,
+              credited: false,
+              amount: 70
+            });
+            logActivity(tester.fullName, 'Tester', 'Posted Review via Review Box', rating + '/5');
+            saveState();
+            renderTesterDesk();
+            showToast('Review posted! ₹70 credits after 6 hours.');
+            openReviewBoxModal();
+          });
+        }
+      }
+
+      // ---------- Full-Screen User Login Page ----------
+      function openFullscreenUserLogin() {
+        document.getElementById('fullscreen-user-login').classList.remove('hidden');
+        document.getElementById('fs-tester-login-error').classList.add('hidden');
+      }
+
+      function closeFullscreenUserLogin() {
+        document.getElementById('fullscreen-user-login').classList.add('hidden');
+      }
+
+      function bindFullscreenUserLoginEvents() {
+        document.getElementById('close-user-login-btn').addEventListener('click', closeFullscreenUserLogin);
+
+        document.getElementById('fs-quick-app-tester-btn').addEventListener('click', () => {
+          closeFullscreenUserLogin();
+          switchMainTab('tester');
+        });
+
+        document.getElementById('fs-quick-app-client-btn').addEventListener('click', () => {
+          closeFullscreenUserLogin();
+          switchMainTab('client');
+        });
+
+        document.getElementById('fs-tester-login-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const email = document.getElementById('fs-tester-email').value.trim().toLowerCase();
+          const password = document.getElementById('fs-tester-password').value;
+          const errEl = document.getElementById('fs-tester-login-error');
+
+          const found = state.testers.find(
+            (t) => t.email.toLowerCase() === email && t.password === password
+          );
+
+          if (!found) {
+            errEl.textContent = 'Account not found or incorrect password. Please register in Tester Desk first.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          state.activeTesterEmail = found.email;
+          if (pendingPaymentSuccessReturn) {
+            const txId = pendingPaymentReturnTxId;
+            pendingPaymentSuccessReturn = false;
+            pendingPaymentReturnTxId = '';
+            closeFullscreenUserLogin();
+            applyRazorpaySuccessVerification(found, txId);
+            return;
+          }
+          logActivity(found.fullName, 'Tester', 'Logged In via Login Portal', found.email);
+          saveState();
+          closeFullscreenUserLogin();
+          switchMainTab('tester');
+          renderHeaderSession();
+          renderTesterDesk();
+          showToast('Welcome back, ' + found.fullName + '.');
+        });
+
+        document.getElementById('fs-client-login-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('fs-client-name').value.trim().slice(0, 120);
+          const email = document.getElementById('fs-client-email').value.trim().toLowerCase().slice(0, 160);
+          const existingReq = state.clientRequests.find((r) => r.gmail.toLowerCase() === email);
+
+          state.activeClientProfile = {
+            name,
+            email,
+            whatsapp: existingReq ? existingReq.whatsapp : '',
+            upiId: existingReq ? existingReq.upiIdOrRef : ''
+          };
+          logActivity(name, 'App Client', 'Signed In via Login Portal', email);
+          saveState();
+          closeFullscreenUserLogin();
+          switchMainTab('client');
+          renderHeaderSession();
+          renderAppClientView();
+          showToast('Signed in to App Client workspace.');
+        });
+      }
+
+      // ---------- Firebase Email/Password Admin Authentication & Admin Dashboard ----------
+      function openAdminAccess() {
+        if (isAdminAuthenticated()) {
+          openFullscreenAdminPage();
+          return;
+        }
+
+        openModal(
+          'Admin Sign In — Firebase Authentication',
+          `
+            <form id="admin-firebase-login-form" class="space-y-4">
+              <p class="text-sm text-slate-600">
+                Sign in with your authorized NexaTest Labs administrator Firebase Email and Password.
+              </p>
+              <div>
+                <label for="adm-email" class="block text-sm font-medium text-slate-700 mb-1.5">Admin Email</label>
+                <input id="adm-email" type="email" required value="${escapeHtml(ADMIN_EMAIL)}" placeholder="nexatestlabs@gmail.com" class="w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+              </div>
+              <div>
+                <label for="adm-password" class="block text-sm font-medium text-slate-700 mb-1.5">Firebase Password</label>
+                <input id="adm-password" type="password" required placeholder="Enter Firebase account password" class="w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+              </div>
+              <div id="adm-login-error" class="hidden text-sm font-medium text-red-600"></div>
+              <div id="adm-login-info" class="hidden text-sm font-medium text-emerald-700"></div>
+              <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+                <button type="button" id="adm-reset-pw-btn" class="text-xs font-medium text-blue-700 hover:underline cursor-pointer">
+                  Reset Password
+                </button>
+                <div class="flex items-center gap-3">
+                  <button type="button" id="adm-cancel-btn" class="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                    Cancel
+                  </button>
+                  <button type="submit" id="adm-submit-btn" class="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
+                    Sign In
+                  </button>
+                </div>
+              </div>
+            </form>
+          `
+        );
+
+        document.getElementById('adm-cancel-btn').addEventListener('click', closeModal);
+
+        document.getElementById('adm-reset-pw-btn').addEventListener('click', async () => {
+          const email = document.getElementById('adm-email').value.trim().toLowerCase();
+          const errEl = document.getElementById('adm-login-error');
+          const infoEl = document.getElementById('adm-login-info');
+          errEl.classList.add('hidden');
+          infoEl.classList.add('hidden');
+
+          if (!auth) {
+            errEl.textContent = 'Firebase Auth is still initializing. Please try again.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (!email) {
+            errEl.textContent = 'Enter your Admin Email address first.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          try {
+            await sendPasswordResetEmail(auth, email);
+            infoEl.textContent = 'Password reset link sent to ' + email + '.';
+            infoEl.classList.remove('hidden');
+          } catch (err) {
+            errEl.textContent = formatAuthError(err);
+            errEl.classList.remove('hidden');
+          }
+        });
+
+        document.getElementById('admin-firebase-login-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = document.getElementById('adm-email').value.trim().toLowerCase();
+          const password = document.getElementById('adm-password').value;
+          const errEl = document.getElementById('adm-login-error');
+          const submitBtn = document.getElementById('adm-submit-btn');
+
+          errEl.classList.add('hidden');
+
+          if (!auth) {
+            errEl.textContent = 'Firebase Authentication is not ready yet.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Signing In...';
+
+          try {
+            const cred = await signInWithEmailAndPassword(auth, email, password);
+            firebaseUser = cred.user;
+            await checkAdminRoleInFirestore(firebaseUser);
+
+            if (!isAdminAuthenticated()) {
+              await signOut(auth);
+              errEl.textContent =
+                'Access denied. Signed-in account (' + email + ') is not authorized as NexaTest Labs Admin.';
+              errEl.classList.remove('hidden');
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Sign In';
+              return;
+            }
+
+            if (isAdminVerifiedSession()) {
+              await syncAdminDataFromFirestore();
+            }
+
+            logActivity(firebaseUser.email, 'Admin', 'Admin Signed In', 'Firebase Email/Password Auth');
+            renderHeaderSession();
+            closeModal();
+            openFullscreenAdminPage();
+            showToast('Admin authenticated via Firebase.');
+          } catch (err) {
+            errEl.textContent = formatAuthError(err);
+            errEl.classList.remove('hidden');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Sign In';
+          }
+        });
+      }
+
+      function openFullscreenAdminPage() {
+        if (!isAdminAuthenticated()) {
+          openAdminAccess();
+          return;
+        }
+        document.getElementById('fullscreen-admin-page').classList.remove('hidden');
+        renderAdminPage();
+      }
+
+      function closeFullscreenAdminPage() {
+        document.getElementById('fullscreen-admin-page').classList.add('hidden');
+      }
+
+      function getChatContacts() {
+        const map = new Map();
+        state.testers.forEach((t) => {
+          map.set(t.email.toLowerCase(), {
+            email: t.email.toLowerCase(),
+            name: t.fullName,
+            role: 'Tester'
+          });
+        });
+        state.clientRequests.forEach((r) => {
+          const key = r.gmail.toLowerCase();
+          if (!map.has(key)) {
+            map.set(key, {
+              email: key,
+              name: r.nameOrCompany,
+              role: 'App Client'
+            });
+          }
+        });
+        if (state.activeClientProfile) {
+          const key = state.activeClientProfile.email.toLowerCase();
+          if (!map.has(key)) {
+            map.set(key, {
+              email: key,
+              name: state.activeClientProfile.name,
+              role: 'App Client'
+            });
+          }
+        }
+        Object.keys(state.directChats || {}).forEach((key) => {
+          if (!map.has(key.toLowerCase())) {
+            map.set(key.toLowerCase(), {
+              email: key.toLowerCase(),
+              name: key,
+              role: 'Contact'
+            });
+          }
+        });
+        return Array.from(map.values());
+      }
+
+      function renderAdminPage() {
+        const container = document.getElementById('fullscreen-admin-page');
+        if (!isAdminAuthenticated()) {
+          container.classList.add('hidden');
+          return;
+        }
+
+        const adminEmailDisplay = firebaseUser?.email || ADMIN_EMAIL;
+        const emailVerified = Boolean(firebaseUser?.emailVerified);
+        const verifiedCount = state.testers.filter((t) => t.verifiedPayment).length;
+        const pendingRequests = state.clientRequests.filter((r) => r.status === 'Pending Admin Approval').length;
+        const acceptedRequests = state.clientRequests.filter((r) => r.status === 'Accepted').length;
+        const totalWalletCredited = state.testers.reduce((sum, t) => sum + computeWallet(t).creditedTotal, 0);
+
+        const contacts = getChatContacts();
+        if (!state.selectedAdminChatPeer && contacts.length) {
+          state.selectedAdminChatPeer = contacts[0].email;
+        }
+        const activePeer = state.selectedAdminChatPeer;
+        const chatMessages =
+          isAdminAuthenticated() && activePeer ? state.directChats[activePeer] || [] : [];
+
+        container.innerHTML = `
+          <div class="min-h-screen flex flex-col">
+            <!-- Admin Top Bar -->
+            <div class="bg-slate-950 text-white px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <span class="font-display text-xl font-bold">NexaTest Labs</span>
+                <span aria-hidden="true" class="text-slate-600">/</span>
+                <span class="text-sm text-slate-300">Admin Dashboard</span>
+                <span aria-hidden="true" class="text-slate-600 hidden sm:inline">&middot;</span>
+                <span class="font-mono-tabular text-xs text-slate-400 hidden sm:inline">${escapeHtml(adminEmailDisplay)}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <button type="button" id="admin-sync-btn" class="min-h-[40px] px-4 py-2 text-sm font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+                  Sync Firestore
+                </button>
+                <button type="button" id="admin-exit-btn" class="min-h-[40px] px-4 py-2 text-sm font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+                  Exit to Platform
+                </button>
+                <button type="button" id="admin-logout-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
+                  Sign Out
+                </button>
+              </div>
+            </div>
+
+            <div class="max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 space-y-8">
+              ${
+                !emailVerified
+                  ? `
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <p class="text-sm font-semibold text-amber-900">Email Verification Required for Firestore Writes</p>
+                        <p class="text-xs text-amber-800 mt-1">
+                          Your Firebase Email/Password account (${escapeHtml(adminEmailDisplay)}) is signed in, but Firestore security rules require a verified email. Verify via email link or in the Firebase Auth Console, then refresh.
+                        </p>
+                      </div>
+                      <div class="flex flex-wrap gap-2 shrink-0">
+                        <button type="button" id="adm-send-verify-btn" class="min-h-[38px] px-4 py-1.5 text-xs font-semibold text-white bg-amber-700 hover:bg-amber-800 rounded-lg cursor-pointer whitespace-nowrap">
+                          Send Verification Email
+                        </button>
+                        <button type="button" id="adm-reload-auth-btn" class="min-h-[38px] px-4 py-1.5 text-xs font-semibold text-amber-900 bg-white border border-amber-300 hover:bg-amber-100 rounded-lg cursor-pointer whitespace-nowrap">
+                          Refresh Status
+                        </button>
+                      </div>
+                    </div>
+                  `
+                  : ''
+              }
+
+              <!-- Summary Cards -->
+              <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+                <div class="p-6">
+                  <p class="text-xs font-medium text-slate-500">Registered Testers</p>
+                  <p class="font-mono-tabular text-3xl font-bold text-slate-950 mt-2">${state.testers.length}</p>
+                  <p class="text-xs text-slate-500 mt-1">${verifiedCount} ₹2-verified</p>
+                </div>
+                <div class="p-6">
+                  <p class="text-xs font-medium text-slate-500">Client Requests</p>
+                  <p class="font-mono-tabular text-3xl font-bold text-slate-950 mt-2">${state.clientRequests.length}</p>
+                  <p class="text-xs text-slate-500 mt-1">${pendingRequests} Pending &middot; ${acceptedRequests} Accepted</p>
+                </div>
+                <div class="p-6">
+                  <p class="text-xs font-medium text-slate-500">Help Box Inquiries</p>
+                  <p class="font-mono-tabular text-3xl font-bold text-slate-950 mt-2">${state.helpMessages.length}</p>
+                  <p class="text-xs text-slate-500 mt-1">${state.helpMessages.filter((m) => !m.reply).length} awaiting reply</p>
+                </div>
+                <div class="p-6">
+                  <p class="text-xs font-medium text-slate-500">Total Credited Rewards</p>
+                  <p class="font-mono-tabular text-3xl font-bold text-emerald-700 mt-2">${formatCurrency(totalWalletCredited)}</p>
+                  <p class="text-xs text-slate-500 mt-1">Across all tester wallets</p>
+                </div>
+              </section>
+
+              <!-- Row 1: Client Requests + Platform Settings -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <section class="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+                    <h2 class="font-display text-lg font-bold text-slate-950">Client Build &amp; Testing Requests</h2>
+                    <span class="font-mono-tabular text-xs text-slate-500">${pendingRequests} Pending</span>
+                  </div>
+                  ${
+                    !state.clientRequests.length
+                      ? `<p class="p-6 text-sm text-slate-500">No client requests have been submitted yet.</p>`
+                      : `<div class="divide-y divide-slate-200 max-h-96 overflow-y-auto">
+                          ${state.clientRequests
+                            .map(
+                              (req) => `
+                              <div class="p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                                <div class="space-y-1 min-w-0">
+                                  <p class="text-xs text-slate-500">
+                                    <strong class="text-slate-900">${escapeHtml(req.serviceNeeded)}</strong> &middot; ${escapeHtml(req.nameOrCompany)} &middot; ${formatDateTime(req.createdAt)}
+                                  </p>
+                                  <p class="text-sm text-slate-700">${escapeHtml(req.requirements)}</p>
+                                  <p class="text-xs text-slate-500">
+                                    Gmail: ${escapeHtml(req.gmail)} &middot; WhatsApp: ${escapeHtml(req.whatsapp)} &middot; UPI/Ref: <span class="font-mono-tabular">${escapeHtml(req.upiIdOrRef)}</span>
+                                  </p>
+                                </div>
+                                <div class="shrink-0">
+                                  ${
+                                    req.status === 'Accepted'
+                                      ? `<span class="text-xs font-semibold text-emerald-700">Status: Accepted</span>`
+                                      : `<button type="button" data-accept-req="${escapeHtml(req.id)}" class="min-h-[38px] px-4 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer whitespace-nowrap">
+                                          Accept Request
+                                        </button>`
+                                  }
+                                </div>
+                              </div>
+                            `
+                            )
+                            .join('')}
+                        </div>`
+                  }
+                </section>
+
+                <section class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+                  <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div>
+                      <h2 class="font-display text-lg font-bold text-slate-950">Platform Settings</h2>
+                      <p class="text-xs text-slate-500 mt-0.5">Save Private Testing App Link, Razorpay ₹2 Link &amp; fallback UPI ID to Firestore.</p>
+                    </div>
+                    <span class="text-xs font-semibold ${isSafeHttpUrl(state.settings.razorpayPaymentLink) ? 'text-emerald-700' : 'text-amber-700'} shrink-0">
+                      ${isSafeHttpUrl(state.settings.razorpayPaymentLink) ? 'Razorpay Link: Saved' : 'Razorpay Link: Not Set'}
+                    </span>
+                  </div>
+                  <form id="admin-settings-form" class="space-y-4">
+                    <div>
+                      <label for="adm-razorpay-link" class="block text-sm font-medium text-slate-700 mb-1.5">Razorpay ₹2 Payment Link URL</label>
+                      <input id="adm-razorpay-link" type="url" maxlength="500" value="${escapeHtml(state.settings.razorpayPaymentLink || '')}" placeholder="https://rzp.io/l/your-2rs-link" class="font-mono-tabular w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                      <div class="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span class="truncate">Set Razorpay Redirect URL to: <span class="font-mono-tabular text-slate-700">${escapeHtml(window.location.origin + window.location.pathname + '?payment=success')}</span></span>
+                        <button type="button" id="copy-rzp-callback-btn" class="text-blue-700 hover:underline font-medium shrink-0 cursor-pointer">Copy</button>
+                      </div>
+                    </div>
+                    <div>
+                      <label for="adm-app-link" class="block text-sm font-medium text-slate-700 mb-1.5">Private Testing App Link</label>
+                      <input id="adm-app-link" type="url" required maxlength="500" value="${escapeHtml(state.settings.testingAppLink)}" class="font-mono-tabular w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                    </div>
+                    <div>
+                      <label for="adm-verify-upi" class="block text-sm font-medium text-slate-700 mb-1.5">Fallback ₹2 Verification UPI ID</label>
+                      <input id="adm-verify-upi" type="text" required maxlength="120" value="${escapeHtml(state.settings.verificationUpiId)}" class="font-mono-tabular w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                    </div>
+                    <button type="submit" class="w-full min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
+                      Save Platform Settings
+                    </button>
+                  </form>
+                </section>
+              </div>
+
+              <!-- Row 2: Live Activity Feed + Direct Chat -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <section class="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+                    <h2 class="font-display text-lg font-bold text-slate-950">Who Is Doing What (Live Activity)</h2>
+                    <span class="font-mono-tabular text-xs text-slate-500">${state.activities.length} Events</span>
+                  </div>
+                  ${
+                    !state.activities.length
+                      ? `<p class="p-6 text-sm text-slate-500">No activity recorded yet.</p>`
+                      : `<div class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto px-6">
+                          ${state.activities
+                            .map(
+                              (act) => `
+                              <div class="py-3 text-xs">
+                                <div class="flex items-center justify-between gap-2 text-slate-500">
+                                  <span class="font-semibold text-slate-900">${escapeHtml(act.actor)} &middot; ${escapeHtml(act.role)}</span>
+                                  <span class="font-mono-tabular shrink-0">${formatDateTime(act.createdAt)}</span>
+                                </div>
+                                <p class="text-sm font-medium text-blue-800 mt-0.5">${escapeHtml(act.action)}</p>
+                                ${act.detail ? `<p class="text-slate-600 mt-0.5">${escapeHtml(act.detail)}</p>` : ''}
+                              </div>
+                            `
+                            )
+                            .join('')}
+                        </div>`
+                  }
+                </section>
+
+                <section class="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 class="font-display text-lg font-bold text-slate-950">Direct Chat with Users &amp; Clients</h2>
+                      <p class="text-xs text-slate-500 mt-0.5">Chat history &amp; messaging restricted to verified ${escapeHtml(ADMIN_EMAIL)} Firebase session.</p>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-12 min-h-[380px]">
+                    <div class="md:col-span-5 border-b md:border-b-0 md:border-r border-slate-200 p-4 space-y-3 bg-slate-50">
+                      <form id="admin-new-chat-peer-form" class="flex gap-2">
+                        <input id="adm-new-peer-email" type="email" required maxlength="160" placeholder="Add user email..." class="flex-1 min-w-0 min-h-[38px] px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                        <button type="submit" class="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer shrink-0">
+                          Open
+                        </button>
+                      </form>
+                      <div class="space-y-1 max-h-72 overflow-y-auto">
+                        ${
+                          !contacts.length
+                            ? `<p class="text-xs text-slate-500 py-2">No registered users or clients yet. Add an email above to start a thread.</p>`
+                            : contacts
+                                .map(
+                                  (c) => `
+                                  <button
+                                    type="button"
+                                    data-chat-peer="${escapeHtml(c.email)}"
+                                    class="w-full text-left px-3 py-2.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                                      activePeer === c.email
+                                        ? 'bg-blue-700 text-white'
+                                        : 'bg-white border border-slate-200 text-slate-800 hover:bg-slate-100'
+                                    }"
+                                  >
+                                    <p class="font-semibold truncate">${escapeHtml(c.name)}</p>
+                                    <p class="truncate ${activePeer === c.email ? 'text-blue-100' : 'text-slate-500'}">${escapeHtml(c.email)} &middot; ${escapeHtml(c.role)}</p>
+                                  </button>
+                                `
+                                )
+                                .join('')
+                        }
+                      </div>
+                    </div>
+
+                    <div class="md:col-span-7 flex flex-col justify-between p-4">
+                      <div class="space-y-2 mb-4">
+                        <div class="pb-2 border-b border-slate-100 text-xs font-medium text-slate-600">
+                          ${activePeer ? 'Conversation with ' + escapeHtml(activePeer) : 'Select a user or client to view chat history'}
+                        </div>
+                        <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                          ${
+                            !activePeer
+                              ? `<p class="text-xs text-slate-400 py-6 text-center">No thread selected.</p>`
+                              : !chatMessages.length
+                              ? `<p class="text-xs text-slate-400 py-6 text-center">No messages in this thread yet.</p>`
+                              : chatMessages
+                                  .map(
+                                    (msg) => `
+                                    <div class="p-3 rounded-lg text-xs ${
+                                      msg.sender === 'admin'
+                                        ? 'bg-slate-900 text-white ml-6'
+                                        : 'bg-slate-100 text-slate-900 mr-6'
+                                    }">
+                                      <p class="text-sm">${escapeHtml(msg.text)}</p>
+                                      <p class="mt-1 text-[11px] opacity-70">${escapeHtml(msg.senderEmail)} &middot; ${formatDateTime(msg.createdAt)}</p>
+                                    </div>
+                                  `
+                                  )
+                                  .join('')
+                          }
+                        </div>
+                      </div>
+
+                      <form id="admin-chat-send-form" class="flex gap-2 pt-2 border-t border-slate-100">
+                        <input
+                          id="adm-chat-input"
+                          type="text"
+                          maxlength="2000"
+                          ${activePeer ? '' : 'disabled'}
+                          required
+                          placeholder="${activePeer ? 'Message ' + escapeHtml(activePeer) + '...' : 'Select a user first'}"
+                          class="flex-1 min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700 disabled:bg-slate-100"
+                        />
+                        <button
+                          type="submit"
+                          ${activePeer ? '' : 'disabled'}
+                          class="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg disabled:bg-slate-300 cursor-pointer shrink-0"
+                        >
+                          Send
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- Row 3: Help Box Message Replies & Registered Testers -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <section class="lg:col-span-6 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div class="px-6 py-4 border-b border-slate-200">
+                    <h2 class="font-display text-lg font-bold text-slate-950">Help Box Message Replies</h2>
+                  </div>
+                  ${
+                    !state.helpMessages.length
+                      ? `<p class="p-6 text-sm text-slate-500">No Help Box messages received yet.</p>`
+                      : `<div class="divide-y divide-slate-200 max-h-96 overflow-y-auto">
+                          ${state.helpMessages
+                            .map(
+                              (m) => `
+                              <div class="p-5 space-y-3">
+                                <div>
+                                  <p class="text-xs text-slate-500">
+                                    <strong class="text-slate-900">${escapeHtml(m.name)}</strong> (${escapeHtml(m.email)}) &middot; ${escapeHtml(m.category)} &middot; ${formatDateTime(m.createdAt)}
+                                  </p>
+                                  <p class="text-sm text-slate-800 mt-1">${escapeHtml(m.message)}</p>
+                                </div>
+                                ${
+                                  m.reply
+                                    ? `<div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                                        <strong>Replied:</strong> ${escapeHtml(m.reply.text)}
+                                      </div>`
+                                    : `<form data-help-reply-form="${escapeHtml(m.id)}" class="flex gap-2">
+                                        <input type="text" required maxlength="2000" placeholder="Write Admin reply..." class="flex-1 min-h-[38px] px-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                                        <button type="submit" class="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer shrink-0">
+                                          Send Reply
+                                        </button>
+                                      </form>`
+                                }
+                              </div>
+                            `
+                            )
+                            .join('')}
+                        </div>`
+                  }
+                </section>
+
+                <section class="lg:col-span-6 bg-white border border-slate-200 rounded-xl overflow-hidden">
+                  <div class="px-6 py-4 border-b border-slate-200">
+                    <h2 class="font-display text-lg font-bold text-slate-950">Registered Testers Overview</h2>
+                  </div>
+                  ${
+                    !state.testers.length
+                      ? `<p class="p-6 text-sm text-slate-500">No testers registered yet.</p>`
+                      : `<div class="overflow-x-auto">
+                          <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                              <tr>
+                                <th class="px-4 py-3 font-semibold">Tester</th>
+                                <th class="px-4 py-3 font-semibold">₹2 Status</th>
+                                <th class="px-4 py-3 font-semibold text-right">Reviews</th>
+                                <th class="px-4 py-3 font-semibold text-right">Net Wallet</th>
+                              </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                              ${state.testers
+                                .map((t) => {
+                                  const w = computeWallet(t);
+                                  return `
+                                    <tr class="hover:bg-slate-50">
+                                      <td class="px-4 py-3">
+                                        <p class="font-semibold text-slate-900">${escapeHtml(t.fullName)}</p>
+                                        <p class="text-slate-500">${escapeHtml(t.email)} &middot; ${escapeHtml(t.upiId)}</p>
+                                      </td>
+                                      <td class="px-4 py-3">
+                                        <span class="font-medium ${t.verifiedPayment ? 'text-emerald-700' : 'text-amber-700'}">
+                                          ${t.verifiedPayment ? (t.razorpayPaymentId ? 'Razorpay (' + escapeHtml(t.razorpayPaymentId) + ')' : 'Verified') : 'Unverified'}
+                                        </span>
+                                      </td>
+                                      <td class="px-4 py-3 text-right font-mono-tabular">${(t.reviews || []).length}</td>
+                                      <td class="px-4 py-3 text-right font-mono-tabular font-semibold text-slate-900">${formatCurrency(w.netBalance)}</td>
+                                    </tr>
+                                  `;
+                                })
+                                .join('')}
+                            </tbody>
+                          </table>
+                        </div>`
+                  }
+                </section>
+              </div>
+            </div>
+          </div>
+        `;
+
+        bindAdminPageEvents();
+      }
+
+      function bindAdminPageEvents() {
+        document.getElementById('admin-exit-btn').addEventListener('click', closeFullscreenAdminPage);
+
+        const syncBtn = document.getElementById('admin-sync-btn');
+        if (syncBtn) {
+          syncBtn.addEventListener('click', async () => {
+            await syncAdminDataFromFirestore();
+            renderAdminPage();
+            showToast('Synced latest records from Firestore.');
+          });
+        }
+
+        const sendVerifyBtn = document.getElementById('adm-send-verify-btn');
+        if (sendVerifyBtn && firebaseUser) {
+          sendVerifyBtn.addEventListener('click', async () => {
+            try {
+              await sendEmailVerification(firebaseUser);
+              showToast('Verification email sent to ' + firebaseUser.email + '.');
+            } catch (err) {
+              showToast(formatAuthError(err), 'error');
+            }
+          });
+        }
+
+        const reloadAuthBtn = document.getElementById('adm-reload-auth-btn');
+        if (reloadAuthBtn && firebaseUser) {
+          reloadAuthBtn.addEventListener('click', async () => {
+            try {
+              await firebaseUser.reload();
+              await firebaseUser.getIdToken(true);
+              if (isAdminVerifiedSession()) {
+                await syncAdminDataFromFirestore();
+                showToast('Email verified! Firestore admin sync enabled.');
+              } else {
+                showToast('Email still unverified in Firebase Auth.', 'warning');
+              }
+              renderAdminPage();
+            } catch (err) {
+              showToast(formatAuthError(err), 'error');
+            }
+          });
+        }
+
+        document.getElementById('admin-logout-btn').addEventListener('click', async () => {
+          const email = firebaseUser?.email || ADMIN_EMAIL;
+          if (auth) {
+            await signOut(auth);
+          }
+          firebaseUser = null;
+          isAdminVerifiedInFirestore = false;
+          logActivity(email, 'Admin', 'Admin Signed Out', '');
+          closeFullscreenAdminPage();
+          renderHeaderSession();
+          showToast('Signed out of Firebase Admin session.');
+        });
+
+        document.querySelectorAll('[data-accept-req]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const reqId = btn.getAttribute('data-accept-req');
+            const req = state.clientRequests.find((r) => r.id === reqId);
+            if (!req) return;
+            req.status = 'Accepted';
+            req.acceptedAt = Date.now();
+
+            if (db && isAdminVerifiedSession()) {
+              try {
+                const reqDocRef = doc(db, 'clientRequests', sanitizeDocId(reqId));
+                const existingSnap = await getDoc(reqDocRef);
+                if (existingSnap.exists()) {
+                  await updateDoc(reqDocRef, {
+                    status: 'Accepted',
+                    updatedAt: serverTimestamp()
+                  });
+                }
+              } catch (error) {
+                try {
+                  handleFirestoreError(error, OperationType.UPDATE, 'clientRequests/' + reqId);
+                } catch (_) {}
+              }
+            }
+
+            logActivity(
+              firebaseUser?.email || ADMIN_EMAIL,
+              'Admin',
+              'Accepted Client Request',
+              req.serviceNeeded + ' for ' + req.nameOrCompany
+            );
+            saveState();
+            renderAppClientView();
+            renderAdminPage();
+            showToast('Client request marked as Accepted.');
+          });
+        });
+
+        const copyCallbackBtn = document.getElementById('copy-rzp-callback-btn');
+        if (copyCallbackBtn) {
+          copyCallbackBtn.addEventListener('click', () => {
+            copyText(
+              window.location.origin + window.location.pathname + '?payment=success',
+              'Razorpay Redirect URL'
+            );
+          });
+        }
+
+        document.getElementById('admin-settings-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const razorpayLink = document.getElementById('adm-razorpay-link').value.trim().slice(0, 500);
+          const link = document.getElementById('adm-app-link').value.trim().slice(0, 500);
+          const upi = document.getElementById('adm-verify-upi').value.trim().slice(0, 120);
+
+          if (razorpayLink && !isSafeHttpUrl(razorpayLink)) {
+            showToast('Razorpay Payment Link must start with https:// or http://', 'error');
+            return;
+          }
+          if (!isSafeHttpUrl(link)) {
+            showToast('Testing App Link must start with https:// or http://', 'error');
+            return;
+          }
+
+          state.settings.razorpayPaymentLink = razorpayLink;
+          state.settings.testingAppLink = link;
+          state.settings.verificationUpiId = upi;
+
+          if (db && isAdminVerifiedSession()) {
+            try {
+              await setDoc(doc(db, 'settings', 'platform'), {
+                testingAppLink: link,
+                verificationUpiId: upi,
+                razorpayPaymentLink: razorpayLink,
+                updatedBy: firebaseUser.uid,
+                updatedAt: serverTimestamp()
+              });
+            } catch (error) {
+              try {
+                handleFirestoreError(error, OperationType.WRITE, 'settings/platform');
+              } catch (_) {}
+              showToast('Saved locally. Verify admin email to sync settings to Firestore.', 'warning');
+              saveState();
+              renderTesterDesk();
+              renderAdminPage();
+              return;
+            }
+          }
+
+          logActivity(
+            firebaseUser?.email || ADMIN_EMAIL,
+            'Admin',
+            'Updated Platform Settings',
+            'UPI: ' + upi + (razorpayLink ? ' · Razorpay Link Updated' : '')
+          );
+          saveState();
+          renderTesterDesk();
+          renderAdminPage();
+          showToast('Platform settings saved to Firestore.');
+        });
+
+        document.getElementById('admin-new-chat-peer-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!isAdminAuthenticated()) return;
+          const peerEmail = document.getElementById('adm-new-peer-email').value.trim().toLowerCase().slice(0, 160);
+          if (!peerEmail) return;
+          if (!state.directChats[peerEmail]) {
+            state.directChats[peerEmail] = [];
+          }
+          state.selectedAdminChatPeer = peerEmail;
+
+          if (db && isAdminVerifiedSession()) {
+            const peerId = sanitizeDocId(peerEmail);
+            try {
+              await setDoc(doc(db, 'directChats', peerId), {
+                peerEmail,
+                updatedAt: serverTimestamp()
+              });
+            } catch (error) {
+              try {
+                handleFirestoreError(error, OperationType.WRITE, 'directChats/' + peerId);
+              } catch (_) {}
+            }
+          }
+
+          saveState();
+          renderAdminPage();
+        });
+
+        document.querySelectorAll('[data-chat-peer]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!isAdminAuthenticated()) return;
+            state.selectedAdminChatPeer = btn.getAttribute('data-chat-peer');
+            saveState();
+            renderAdminPage();
+          });
+        });
+
+        document.getElementById('admin-chat-send-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!isAdminAuthenticated()) {
+            showToast('Chat restricted to authorized Firebase Admin session.', 'error');
+            return;
+          }
+          const peer = state.selectedAdminChatPeer;
+          const text = document.getElementById('adm-chat-input').value.trim().slice(0, 2000);
+          if (!peer || !text) return;
+          const msgId = sanitizeDocId(uid('msg'));
+          const senderEmail = firebaseUser?.email || ADMIN_EMAIL;
+
+          if (!state.directChats[peer]) state.directChats[peer] = [];
+          state.directChats[peer].push({
+            id: msgId,
+            sender: 'admin',
+            senderEmail,
+            text,
+            createdAt: Date.now()
+          });
+
+          if (db && isAdminVerifiedSession()) {
+            const peerId = sanitizeDocId(peer);
+            try {
+              await setDoc(doc(db, 'directChats', peerId), {
+                peerEmail: peer,
+                updatedAt: serverTimestamp()
+              });
+              await setDoc(doc(db, 'directChats', peerId, 'messages', msgId), {
+                sender: 'admin',
+                senderEmail,
+                text,
+                createdAt: serverTimestamp()
+              });
+            } catch (error) {
+              try {
+                handleFirestoreError(
+                  error,
+                  OperationType.CREATE,
+                  'directChats/' + peerId + '/messages/' + msgId
+                );
+              } catch (_) {}
+            }
+          }
+
+          logActivity(senderEmail, 'Admin', 'Sent Direct Chat Message', 'To ' + peer);
+          saveState();
+          renderAdminPage();
+        });
+
+        document.querySelectorAll('[data-help-reply-form]').forEach((form) => {
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msgId = form.getAttribute('data-help-reply-form');
+            const input = form.querySelector('input');
+            const replyText = input.value.trim().slice(0, 2000);
+            const target = state.helpMessages.find((m) => m.id === msgId);
+            if (!target || !replyText) return;
+
+            const repliedBy = firebaseUser?.email || ADMIN_EMAIL;
+            target.reply = {
+              text: replyText,
+              repliedAt: Date.now(),
+              repliedBy
+            };
+
+            if (db && isAdminVerifiedSession()) {
+              try {
+                const helpDocRef = doc(db, 'helpMessages', sanitizeDocId(msgId));
+                const snap = await getDoc(helpDocRef);
+                if (snap.exists()) {
+                  await updateDoc(helpDocRef, {
+                    replyText,
+                    repliedBy,
+                    updatedAt: serverTimestamp()
+                  });
+                }
+              } catch (error) {
+                try {
+                  handleFirestoreError(error, OperationType.UPDATE, 'helpMessages/' + msgId);
+                } catch (_) {}
+              }
+            }
+
+            logActivity(repliedBy, 'Admin', 'Replied to Help Box', 'To ' + target.email);
+            saveState();
+            renderAdminPage();
+            showToast('Help Box reply sent.');
+          });
+        });
+      }
+
+      // ---------- Dropdown & Global Event Wiring ----------
+      function setupDropdownAndTriggers() {
+        const moreBtn = document.getElementById('more-menu-btn');
+        const moreMenu = document.getElementById('more-menu-dropdown');
+
+        function closeMenu() {
+          moreMenu.classList.add('hidden');
+          moreBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        moreBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isHidden = moreMenu.classList.contains('hidden');
+          if (isHidden) {
+            moreMenu.classList.remove('hidden');
+            moreBtn.setAttribute('aria-expanded', 'true');
+          } else {
+            closeMenu();
+          }
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!moreMenu.contains(e.target) && e.target !== moreBtn) {
+            closeMenu();
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeMenu();
+            closeModal();
+          }
+        });
+
+        document.querySelectorAll('[data-menu-action]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const action = btn.getAttribute('data-menu-action');
+            closeMenu();
+            if (action === 'login') openFullscreenUserLogin();
+            if (action === 'privacy') openPrivacyModal();
+            if (action === 'help') openHelpBoxModal();
+            if (action === 'review') openReviewBoxModal();
+          });
+        });
+
+        document.querySelectorAll('[data-footer-action]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const action = btn.getAttribute('data-footer-action');
+            if (action === 'privacy') openPrivacyModal();
+            if (action === 'help') openHelpBoxModal();
+            if (action === 'review') openReviewBoxModal();
+          });
+        });
+
+        document.getElementById('nav-profile-btn').addEventListener('click', openProfileModal);
+        document.getElementById('nav-refer-btn').addEventListener('click', openReferModal);
+        document.getElementById('nav-admin-btn').addEventListener('click', openAdminAccess);
+
+        document.getElementById('tab-tester-desk').addEventListener('click', () => switchMainTab('tester'));
+        document.getElementById('tab-app-client').addEventListener('click', () => switchMainTab('client'));
+
+        document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+        document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+          if (e.target === document.getElementById('modal-backdrop')) {
+            closeModal();
+          }
+        });
+
+        // 5-Tap Secret Admin Trigger in Footer (opens Firebase Email/Password Admin Login)
+        let tapCount = 0;
+        let tapResetTimer = null;
+        document.getElementById('secret-admin-footer-trigger').addEventListener('click', () => {
+          tapCount += 1;
+          if (tapResetTimer) clearTimeout(tapResetTimer);
+          if (tapCount >= 5) {
+            tapCount = 0;
+            openAdminAccess();
+            return;
+          }
+          tapResetTimer = setTimeout(() => {
+            tapCount = 0;
+          }, 3500);
+        });
+      }
+
+      // ---------- Live Countdown Tick (Non-destructive DOM updates) ----------
+      function startCountdownLoop() {
+        setInterval(() => {
+          reconcileTimers();
+          const now = Date.now();
+          let needsRerender = false;
+          document.querySelectorAll('[data-countdown-target]').forEach((el) => {
+            const target = Number(el.getAttribute('data-countdown-target'));
+            if (!target) return;
+            const diff = target - now;
+            if (diff <= 0) {
+              el.textContent = '00:00:00';
+              needsRerender = true;
+            } else {
+              el.textContent = formatDuration(diff);
+            }
+          });
+          if (needsRerender) {
+            renderTesterDesk();
+          }
+        }, 1000);
+      }
+
+      // ---------- Razorpay Payment Link Return (?payment=success) ----------
+      function applyRazorpaySuccessVerification(tester, razorpayPaymentId) {
+        if (!tester) return;
+        if (!tester.verifiedPayment) {
+          const now = Date.now();
+          tester.verifiedPayment = true;
+          tester.verifiedAt = now;
+          tester.linkUnlockAt = now + SIX_HOURS_MS;
+          tester.cycleStartAt = now;
+          if (razorpayPaymentId) {
+            tester.razorpayPaymentId = razorpayPaymentId;
+          }
+          logActivity(
+            tester.fullName,
+            'Tester',
+            '₹2 Razorpay Payment Auto-Verified',
+            (razorpayPaymentId ? 'Payment ' + razorpayPaymentId + ' · ' : '') + '6-hour timer started via ?payment=success'
+          );
+        }
+
+        state.activeTesterEmail = tester.email;
+        state.activeTab = 'tester';
+        try {
+          localStorage.removeItem(PENDING_PAYMENT_EMAIL_KEY);
+        } catch (_) {}
+        saveState();
+
+        if (db) {
+          syncTesterToFirestore(tester);
+        } else {
+          pendingFirestoreVerifyEmail = tester.email;
+        }
+
+        switchMainTab('tester');
+        renderHeaderSession();
+        renderTesterDesk();
+        showToast('₹2 payment verified in Firestore! Your 6-hour timer has started.');
+      }
+
+      function checkRazorpayReturnUrl() {
+        try {
+          const urlParams = new URLSearchParams(window.location.search);
+          const paymentParam = (urlParams.get('payment') || '').trim().toLowerCase();
+          if (paymentParam !== 'success') return;
+
+          const rzpPayId = (urlParams.get('razorpay_payment_id') || '').trim().slice(0, 80);
+
+          // Clean ?payment=success from URL bar without reloading page
+          if (window.history && window.history.replaceState) {
+            const cleanUrl = window.location.pathname + (window.location.hash || '');
+            window.history.replaceState({}, document.title, cleanUrl);
+          }
+
+          let pendingEmail = '';
+          try {
+            pendingEmail = (localStorage.getItem(PENDING_PAYMENT_EMAIL_KEY) || '').trim().toLowerCase();
+          } catch (_) {}
+
+          let targetTester = null;
+          if (pendingEmail) {
+            targetTester = state.testers.find((t) => t.email.toLowerCase() === pendingEmail) || null;
+          }
+          if (!targetTester) {
+            targetTester = getActiveTester();
+          }
+          if (!targetTester && state.testers.length === 1) {
+            targetTester = state.testers[0];
+          }
+
+          if (targetTester) {
+            applyRazorpaySuccessVerification(targetTester, rzpPayId);
+          } else {
+            pendingPaymentSuccessReturn = true;
+            pendingPaymentReturnTxId = rzpPayId;
+            state.activeTab = 'tester';
+            switchMainTab('tester');
+            renderTesterDesk();
+            showToast('Razorpay payment detected! Sign in via Tester Login Gate to verify your account.', 'warning');
+          }
+        } catch (err) {
+          console.warn('Error processing payment return parameter:', err);
+        }
+      }
+
+      // ---------- Initialize ----------
+      reconcileTimers();
+      setupDropdownAndTriggers();
+      bindFullscreenUserLoginEvents();
+      renderHeaderSession();
+      switchMainTab(state.activeTab || 'tester');
+      renderTesterDesk();
+      renderAppClientView();
+      checkRazorpayReturnUrl();
+      startCountdownLoop();
+      initFirebase();
+    </script>
+  </body>
+</html>

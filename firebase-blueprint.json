@@ -1,0 +1,311 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized NexaTest Labs administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Admin-managed platform settings including the Private Testing App Link and 2-Rupee Verification UPI ID.",
+      "type": "object",
+      "properties": {
+        "testingAppLink": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "verificationUpiId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["testingAppLink", "verificationUpiId", "updatedBy", "updatedAt"]
+    },
+    "TesterProfile": {
+      "title": "TesterProfile",
+      "description": "Verified tester profile, verification timer state, and review summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "upiId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "referredByCode": {
+          "type": "string",
+          "maxLength": 6
+        },
+        "ownReferCode": {
+          "type": "string",
+          "maxLength": 6
+        },
+        "verifiedPayment": {
+          "type": "boolean"
+        },
+        "creditedCount": {
+          "type": "number"
+        },
+        "missedCount": {
+          "type": "number"
+        },
+        "withdrawnTotal": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "fullName", "whatsapp", "email", "upiId", "verifiedPayment", "createdAt", "updatedAt"]
+    },
+    "ClientRequest": {
+      "title": "ClientRequest",
+      "description": "App Build and App Testing request submitted by an App Client.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceNeeded": {
+          "type": "string",
+          "enum": ["App Build", "App Testing", "App Build & App Testing"],
+          "maxLength": 40
+        },
+        "nameOrCompany": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "gmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "upiIdOrRef": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "requirements": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Admin Approval", "Accepted"],
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "serviceNeeded", "nameOrCompany", "gmail", "whatsapp", "upiIdOrRef", "requirements", "status", "createdAt", "updatedAt"]
+    },
+    "HelpMessage": {
+      "title": "HelpMessage",
+      "description": "User or client support inquiry sent via the Help Box with optional Admin reply.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "replyText": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "repliedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "email", "category", "message", "createdAt", "updatedAt"]
+    },
+    "DirectChatThread": {
+      "title": "DirectChatThread",
+      "description": "Admin-restricted direct chat thread metadata for a user or client peer.",
+      "type": "object",
+      "properties": {
+        "peerEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["peerEmail", "updatedAt"]
+    },
+    "DirectChatMessage": {
+      "title": "DirectChatMessage",
+      "description": "Message inside an Admin-restricted direct chat thread.",
+      "type": "object",
+      "properties": {
+        "sender": {
+          "type": "string",
+          "enum": ["admin", "user"],
+          "maxLength": 16
+        },
+        "senderEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sender", "senderEmail", "text", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Live activity event recorded for the Admin Console activity stream.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "actor", "role", "action", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role directory keyed by Firebase Auth UID."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Platform configuration documents including Private Testing App Link and 2-Rupee UPI ID."
+    },
+    "/testers/{testerId}": {
+      "schema": { "$ref": "#/entities/TesterProfile" },
+      "description": "Registered tester profiles and wallet summaries."
+    },
+    "/clientRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ClientRequest" },
+      "description": "App Build and App Testing requests submitted by clients."
+    },
+    "/helpMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/HelpMessage" },
+      "description": "Support inquiries and admin replies from Help Box."
+    },
+    "/directChats/{peerId}": {
+      "schema": { "$ref": "#/entities/DirectChatThread" },
+      "description": "Admin-only direct chat thread header."
+    },
+    "/directChats/{peerId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectChatMessage" },
+      "description": "Messages in an Admin-only direct chat thread."
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Platform live activity log entries."
+    }
+  }
+}

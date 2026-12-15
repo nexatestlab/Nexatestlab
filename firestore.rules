@@ -1,0 +1,252 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'nexatestlabs@gmail.com'
+      );
+    }
+
+    function isOwner(ownerId) {
+      return isVerifiedUser() && ownerId == request.auth.uid;
+    }
+
+    // Entity Validation Blueprints
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPlatformSettings(data) {
+      return data.keys().hasAll(['testingAppLink', 'verificationUpiId', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['testingAppLink', 'verificationUpiId', 'razorpayPaymentLink', 'updatedBy', 'updatedAt']) &&
+        data.testingAppLink is string && data.testingAppLink.size() >= 5 && data.testingAppLink.size() <= 500 &&
+        data.verificationUpiId is string && data.verificationUpiId.size() >= 3 && data.verificationUpiId.size() <= 120 &&
+        (!('razorpayPaymentLink' in data) || (data.razorpayPaymentLink is string && data.razorpayPaymentLink.size() <= 500)) &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTesterProfile(data) {
+      return data.keys().hasAll(['ownerId', 'fullName', 'whatsapp', 'email', 'upiId', 'verifiedPayment', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'fullName', 'whatsapp', 'email', 'upiId',
+          'referredByCode', 'ownReferCode', 'verifiedPayment',
+          'verifiedAt', 'linkUnlockAt', 'cycleStartAt', 'razorpayPaymentId',
+          'creditedCount', 'missedCount', 'withdrawnTotal',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.whatsapp is string && data.whatsapp.size() >= 5 && data.whatsapp.size() <= 40 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.upiId is string && data.upiId.size() >= 3 && data.upiId.size() <= 120 &&
+        (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 6)) &&
+        (!('ownReferCode' in data) || (data.ownReferCode is string && data.ownReferCode.size() <= 6)) &&
+        data.verifiedPayment is bool &&
+        (!('verifiedAt' in data) || data.verifiedAt == null || (data.verifiedAt is number && data.verifiedAt >= 0)) &&
+        (!('linkUnlockAt' in data) || data.linkUnlockAt == null || (data.linkUnlockAt is number && data.linkUnlockAt >= 0)) &&
+        (!('cycleStartAt' in data) || data.cycleStartAt == null || (data.cycleStartAt is number && data.cycleStartAt >= 0)) &&
+        (!('razorpayPaymentId' in data) || (data.razorpayPaymentId is string && data.razorpayPaymentId.size() <= 80)) &&
+        (!('creditedCount' in data) || (data.creditedCount is number && data.creditedCount >= 0)) &&
+        (!('missedCount' in data) || (data.missedCount is number && data.missedCount >= 0)) &&
+        (!('withdrawnTotal' in data) || (data.withdrawnTotal is number && data.withdrawnTotal >= 0)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClientRequest(data) {
+      return data.keys().hasAll(['ownerId', 'serviceNeeded', 'nameOrCompany', 'gmail', 'whatsapp', 'upiIdOrRef', 'requirements', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'serviceNeeded', 'nameOrCompany', 'gmail', 'whatsapp', 'upiIdOrRef', 'requirements', 'status', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.serviceNeeded is string && data.serviceNeeded in ['App Build', 'App Testing', 'App Build & App Testing'] &&
+        data.nameOrCompany is string && data.nameOrCompany.size() >= 1 && data.nameOrCompany.size() <= 120 &&
+        data.gmail is string && data.gmail.size() >= 3 && data.gmail.size() <= 160 &&
+        data.whatsapp is string && data.whatsapp.size() >= 5 && data.whatsapp.size() <= 40 &&
+        data.upiIdOrRef is string && data.upiIdOrRef.size() >= 2 && data.upiIdOrRef.size() <= 120 &&
+        data.requirements is string && data.requirements.size() >= 1 && data.requirements.size() <= 2000 &&
+        data.status is string && data.status in ['Pending Admin Approval', 'Accepted'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHelpMessage(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'email', 'category', 'message', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'name', 'email', 'category', 'message', 'replyText', 'repliedBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 2000 &&
+        (!('replyText' in data) || (data.replyText is string && data.replyText.size() <= 2000)) &&
+        (!('repliedBy' in data) || (data.repliedBy is string && data.repliedBy.size() <= 160)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDirectChatThread(data) {
+      return data.keys().hasAll(['peerEmail', 'updatedAt']) &&
+        data.keys().hasOnly(['peerEmail', 'updatedAt']) &&
+        data.peerEmail is string && data.peerEmail.size() >= 3 && data.peerEmail.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDirectChatMessage(data) {
+      return data.keys().hasAll(['sender', 'senderEmail', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['sender', 'senderEmail', 'text', 'createdAt']) &&
+        data.sender is string && data.sender in ['admin', 'user'] &&
+        data.senderEmail is string && data.senderEmail.size() >= 3 && data.senderEmail.size() <= 160 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 2000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['ownerId', 'actor', 'role', 'action', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'actor', 'role', 'action', 'detail', 'createdAt']) &&
+        isValidId(data.ownerId) &&
+        data.actor is string && data.actor.size() >= 1 && data.actor.size() <= 120 &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 40 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 120 &&
+        (!('detail' in data) || (data.detail is string && data.detail.size() <= 500)) &&
+        data.createdAt is timestamp;
+    }
+
+    // Collection Rules
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && isVerifiedUser();
+      allow list: if isAdmin();
+      allow create: if isValidId(settingId) && isAdmin() && isValidPlatformSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isAdmin() && isValidPlatformSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['testingAppLink', 'verificationUpiId', 'razorpayPaymentLink', 'updatedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /testers/{testerId} {
+      allow get: if isValidId(testerId) && (isAdmin() || isOwner(existing().ownerId));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(testerId) && isVerifiedUser() && isValidTesterProfile(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().verifiedPayment == false &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(testerId) && isVerifiedUser() && isValidTesterProfile(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'whatsapp', 'email', 'upiId', 'ownReferCode', 'verifiedPayment', 'verifiedAt', 'linkUnlockAt', 'cycleStartAt', 'razorpayPaymentId', 'updatedAt']))
+        );
+      allow delete: if isValidId(testerId) && isAdmin();
+    }
+
+    match /clientRequests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || isOwner(existing().ownerId));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(requestId) && isVerifiedUser() && isValidClientRequest(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Pending Admin Approval' &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId) && isVerifiedUser() && isValidClientRequest(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerId) &&
+            existing().status != 'Accepted' &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['serviceNeeded', 'nameOrCompany', 'gmail', 'whatsapp', 'upiIdOrRef', 'requirements', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /helpMessages/{messageId} {
+      allow get: if isValidId(messageId) && (isAdmin() || isOwner(existing().ownerId));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(messageId) && isVerifiedUser() && isValidHelpMessage(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        !('replyText' in incoming()) &&
+        !('repliedBy' in incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(messageId) && isAdmin() && isValidHelpMessage(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['replyText', 'repliedBy', 'updatedAt']);
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    match /directChats/{peerId} {
+      allow get: if isValidId(peerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(peerId) && isAdmin() && isValidDirectChatThread(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(peerId) && isAdmin() && isValidDirectChatThread(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['peerEmail', 'updatedAt']);
+      allow delete: if isValidId(peerId) && isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isValidId(peerId) && isValidId(messageId) && isAdmin() &&
+          exists(/databases/$(database)/documents/directChats/$(peerId));
+        allow list: if isAdmin() && exists(/databases/$(database)/documents/directChats/$(peerId));
+        allow create: if isValidId(peerId) && isValidId(messageId) && isAdmin() &&
+          exists(/databases/$(database)/documents/directChats/$(peerId)) &&
+          isValidDirectChatMessage(incoming()) &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(peerId) && isValidId(messageId) && isAdmin();
+      }
+    }
+
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && (isAdmin() || isOwner(existing().ownerId));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(activityId) && isVerifiedUser() && isValidActivityLog(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(activityId) && isAdmin();
+    }
+  }
+}
