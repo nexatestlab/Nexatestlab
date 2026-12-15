@@ -914,6 +914,67 @@
   // Initialize Firebase
   const app = initializeApp(firebaseConfig);
   const analytics = getAnalytics(app);
+</script><script>
+  const ADMIN_CREDENTIALS = {
+    email: "nexatestlabs@gmail.com",
+    password: "663355"
+  };
+
+  let isAdminLoggedIn = false;
+
+  function loginAdmin(email, password) {
+    const cleanEmail = (email || "").trim().toLowerCase();
+    const cleanPassword = (password || "").trim();
+
+    if (
+      cleanEmail === ADMIN_CREDENTIALS.email.toLowerCase() &&
+      cleanPassword === ADMIN_CREDENTIALS.password
+    ) {
+      isAdminLoggedIn = true;
+      sessionStorage.setItem("nexa_admin_auth", "true");
+      alert("Admin login successful!");
+      return true;
+    } else {
+      isAdminLoggedIn = false;
+      sessionStorage.removeItem("nexa_admin_auth");
+      alert("Invalid Admin email or password.");
+      return false;
+    }
+  }
+
+  function logoutAdmin() {
+    isAdminLoggedIn = false;
+    sessionStorage.removeItem("nexa_admin_auth");
+    alert("Admin logged out.");
+  }
+
+  function getOrCreateUserRefCode(userKey) {
+    const normalizedKey =
+      (userKey || "").trim().toLowerCase() ||
+      "guest_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    const storageMap = JSON.parse(localStorage.getItem("nexa_user_ref_codes") || "{}");
+
+    if (storageMap[normalizedKey]) {
+      return storageMap[normalizedKey];
+    }
+
+    const randomPart = Math.random()
+      .toString(36)
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, 6);
+    const uniqueCode = "NTL-" + randomPart;
+
+    const existingCodes = Object.values(storageMap);
+    if (existingCodes.includes(uniqueCode)) {
+      return getOrCreateUserRefCode(normalizedKey + "_" + Math.floor(Math.random() * 100));
+    }
+
+    storageMap[normalizedKey] = uniqueCode;
+    localStorage.setItem("nexa_user_ref_codes", JSON.stringify(storageMap));
+    return uniqueCode;
+  }
 </script>
+
 </body>
 </html>
