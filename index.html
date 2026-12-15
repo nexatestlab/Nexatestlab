@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexaTest Labs — App Build, Testing &amp; Rewards Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 space-y-2.5">
+            <!-- Company Name Heading -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center shadow-sm shrink-0">
+                    N
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate">NexaTest Labs</h1>
+                    <p class="text-[11px] text-slate-500 truncate">App Build, QA &amp; Beta Testing Platform</p>
+                </div>
+            </div>
+
+            <!-- Options Row Below Company Name Heading -->
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+                <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <button type="button" onclick="openProfileModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition cursor-pointer">
+                        👤 Profile
+                    </button>
+                    <button type="button" onclick="openReferModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer">
+                        🎁 Refer
+                    </button>
+                    <button type="button" onclick="openAdminLoginModal()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+                        🔐 Admin
+                    </button>
+                </div>
+
+                <!-- 3-Dots (⋮) Menu -->
+                <div class="relative shrink-0" id="more-menu-container">
+                    <button type="button" onclick="toggleMoreMenu(event)" aria-label="More options" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold transition cursor-pointer leading-none">
+                        ⋮
+                    </button>
+                    <div id="more-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 rounded-2xl bg-white shadow-xl border border-slate-200 py-1.5 z-50 text-left">
+                        <button type="button" onclick="openLoginFromMenu()" class="w-full px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-indigo-700 hover:bg-indigo-50 flex items-center gap-2.5 cursor-pointer">
+                            <span>🔑</span>
+                            <span>Login</span>
+                        </button>
+                        <button type="button" onclick="openPrivacyFromMenu()" class="w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <span>🛡️</span>
+                            <span>Privacy Policy</span>
+                        </button>
+                        <button type="button" onclick="openHelpFromMenu()" class="w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <span>❓</span>
+                            <span>Help Box</span>
+                        </button>
+                        <button type="button" onclick="openReviewBoxFromMenu()" class="w-full px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <span>📝</span>
+                            <span>Review Box</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast-banner" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-lg border border-slate-700"></div>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- Role Switcher Tabs -->
+        <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-200/70 border border-slate-200">
+            <button type="button" id="tab-tester" onclick="switchRole('tester')" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer">
+                Tester Desk
+            </button>
+            <button type="button" id="tab-client" onclick="switchRole('client')" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                App Client
+            </button>
+        </div>
+
+        <!-- TESTER DESK VIEW -->
+        <section id="tester-view" class="space-y-6">
+
+            <!-- Hero Summary Card -->
+            <div class="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200 shadow-xs space-y-4">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+                    <span>Structured App Testing &amp; Payouts</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                    Test Real Apps Daily &amp; Build Steady Monthly Rewards
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-3xl">
+                    Register your tester account, log in with your Email ID &amp; Password, and complete ₹2 verification. After verification, a <strong>6-hour timer</strong> runs before your testing app link unlocks (valid for <strong>1 month / 30 days</strong>, with <strong>1 app</strong> during Months 1–3, testing for <strong>15 minutes</strong> and submitting a review each day).
+                </p>
+
+                <!-- Key Rules Strip -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Link Unlock &amp; Validity</div>
+                        <div class="text-base font-extrabold text-slate-900 mt-0.5">6 Hrs • 1 Month</div>
+                        <div class="text-xs text-slate-600 mt-0.5">Unlocks 6 hrs after ₹2 verification; valid 30 days.</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Daily Review &amp; Fine</div>
+                        <div class="text-base font-extrabold text-emerald-700 mt-0.5">+₹70 / -₹10 Fine</div>
+                        <div class="text-xs text-slate-600 mt-0.5">₹70 credits 6 hrs after posting review; missed day = ₹10 fine.</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">UPI Bank Payout</div>
+                        <div class="text-base font-extrabold text-indigo-700 mt-0.5">1 Mo • 12 Hrs</div>
+                        <div class="text-xs text-slate-600 mt-0.5">Unlocks after 1 month; credits to bank in 12 hours.</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2">
+                    <button type="button" onclick="openReferModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                        🎁 Refer (5% / 1 Yr)
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 1: Tester Registration Card -->
+            <div id="tester-reg-card" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Step 1 • Tester Details</div>
+                        <h2 class="text-lg font-extrabold text-slate-900">Tester Registration</h2>
+                    </div>
+                    <span id="reg-status-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                        Pending
+                    </span>
+                </div>
+                <p class="text-xs text-slate-600">
+                    Your details stay private to you and the Admin. After registering, log in with your Email ID &amp; Password to unlock App Testing and the Review Box.
+                </p>
+
+                <form id="tester-reg-form" onsubmit="handleTesterRegistration(event)" class="space-y-3.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="tester-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                            <input type="text" id="tester-name" required placeholder="e.g., Karthik Reddy" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="tester-whatsapp" class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Number</label>
+                            <input type="tel" id="tester-whatsapp" required placeholder="10-digit WhatsApp number" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="tester-email" class="block text-xs font-semibold text-slate-700 mb-1">Gmail / Email ID</label>
+                            <input type="email" id="tester-email" required placeholder="name@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="tester-upi" class="block text-xs font-semibold text-slate-700 mb-1">UPI ID (for Payouts)</label>
+                            <input type="text" id="tester-upi" required placeholder="yourname@okaxis / 9876543210@ybl" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="tester-password" class="block text-xs font-semibold text-slate-700 mb-1">Create Password</label>
+                            <input type="password" id="tester-password" required minlength="4" placeholder="Create login password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="tester-referral-input" class="block text-xs font-semibold text-slate-700 mb-1">6-Digit Reference Code (Optional)</label>
+                            <input type="text" id="tester-referral-input" inputmode="numeric" pattern="\d{6}" maxlength="6" placeholder="Enter 6-digit code if referred" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono tracking-widest focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="tester-save-btn" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition cursor-pointer">
+                        Save Tester Registration
+                    </button>
+                </form>
+            </div>
+
+            <!-- Tester Login Gate -->
+            <div id="tester-login-gate" class="hidden bg-white rounded-2xl p-5 sm:p-6 border border-indigo-200 shadow-xs space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Account Registered • Login Required</div>
+                        <h2 class="text-lg font-extrabold text-slate-900">Sign In to Access App Testing &amp; Review Box</h2>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                        Locked
+                    </span>
+                </div>
+                <p class="text-xs text-slate-600">
+                    Enter your registered <strong>Email ID</strong> and <strong>Password</strong> to unlock your testing workspace, wallet, and daily review box.
+                </p>
+                <form onsubmit="handleInlineTesterLogin(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="email" id="tester-login-email" required placeholder="Registered Email ID" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="password" id="tester-login-password" required placeholder="Your Password" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <button type="submit" class="py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition cursor-pointer">
+                        Login to Workspace
+                    </button>
+                </form>
+            </div>
+
+            <!-- Active Tester Workspace -->
+            <div id="tester-active-workspace" class="hidden space-y-6">
+
+                <!-- Step 2: ₹2 Verification & 6-Hour Link Timer -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Step 2 • ₹2 Verification &amp; Link Timer</div>
+                            <h3 class="text-lg font-extrabold text-slate-900">Testing Link Activation (6 Hours)</h3>
+                        </div>
+                        <span id="verify-status-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                            Unverified
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-600">
+                        Pay ₹2 to UPI ID <strong id="display-admin-upi">nexatest@upi</strong> and confirm verification. Your testing app link unlocks after <strong>6 hours</strong> and stays valid for <strong>1 month (30 days)</strong>.
+                    </p>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                        <div id="link-timer-status" class="text-xs font-semibold text-slate-700">
+                            Complete ₹2 verification to start 6-hour timer
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="confirmTwoRupeeVerification()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold cursor-pointer">
+                                Confirm ₹2 Verification
+                            </button>
+                            <button type="button" onclick="openTestingAppLink()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold cursor-pointer">
+                                Open Testing App Link
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Daily Review Box (+₹70 / -₹10 Fine) -->
+                <div id="daily-review-section" class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Step 3 • Daily Review &amp; Rewards</div>
+                            <h3 class="text-lg font-extrabold text-slate-900">Daily Review Box (+₹70 / -₹10 Fine)</h3>
+                        </div>
+                        <button type="button" onclick="simulateMissedDay()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold cursor-pointer">
+                            Log Missed Day (-₹10)
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-600">
+                        Test for at least <strong>15 minutes</strong> daily and submit your review. Each review credits <strong>₹70</strong> after <strong>6 hours</strong>; missing a day applies a <strong>₹10 fine</strong>.
+                    </p>
+                    <form id="daily-review-form" onsubmit="handlePostDailyReview(event)" class="space-y-3">
+                        <textarea id="daily-review-input" rows="3" required placeholder="Write your 15-minute app testing observations, UI feedback, or bugs found today..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 outline-none resize-none"></textarea>
+                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold cursor-pointer">
+                            Submit Daily Review (+₹70 after 6 Hrs)
+                        </button>
+                    </form>
+                    <div id="review-history-list" class="space-y-2 pt-2">
+                        <p class="text-xs text-slate-400 text-center py-3 border border-dashed border-slate-200 rounded-xl">No daily reviews posted yet.</p>
+                    </div>
+                </div>
+
+                <!-- Step 4: Locked Wallet & 30-Day UPI Withdrawal -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Step 4 • Wallet &amp; Payout</div>
+                            <h3 class="text-lg font-extrabold text-slate-900">Locked Wallet &amp; 30-Day UPI Withdrawal</h3>
+                        </div>
+                        <span id="payout-unlock-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                            30-Day Lock Active
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                            <div class="text-[11px] font-semibold text-slate-500">Available Wallet Balance</div>
+                            <div id="wallet-balance-display" class="text-xl font-extrabold text-slate-900 mt-0.5">₹0</div>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                            <div class="text-[11px] font-semibold text-slate-500">Pending Review Credits (6h)</div>
+                            <div id="wallet-pending-display" class="text-xl font-extrabold text-amber-700 mt-0.5">₹0</div>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                            <div class="text-[11px] font-semibold text-slate-500">Fines Logged (-₹10/day)</div>
+                            <div id="wallet-fines-display" class="text-xl font-extrabold text-rose-700 mt-0.5">₹0</div>
+                        </div>
+                    </div>
+
+                    <p id="withdrawal-status-text" class="text-xs text-slate-600">
+                        Withdrawals unlock after 30 days of active testing and credit to your UPI bank account within 12 hours.
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" onclick="requestUpiWithdrawal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold cursor-pointer">
+                            Request UPI Withdrawal
+                        </button>
+                        <button type="button" onclick="logoutTester()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-semibold cursor-pointer">
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- APP CLIENT VIEW -->
+        <section id="client-view" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200 shadow-xs space-y-4">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">
+                    <span>App Build &amp; Managed QA</span>
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-900">Commission App Builds &amp; Structured Beta QA</h2>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Submit your app details and testing scope. Once reviewed, your request moves from <strong>Pending Admin Approval</strong> to <strong>Accepted</strong>.
+                </p>
+
+                <form onsubmit="handleClientRequestSubmit(event)" class="space-y-3.5 pt-1">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="client-name" class="block text-xs font-semibold text-slate-700 mb-1">Your Name / Company</label>
+                            <input type="text" id="client-name" required placeholder="e.g., Srikanth Apps" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="client-email" class="block text-xs font-semibold text-slate-700 mb-1">Contact Email</label>
+                            <input type="email" id="client-email" required placeholder="founder@company.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="client-app-link" class="block text-xs font-semibold text-slate-700 mb-1">App / Build Link or Idea Summary</label>
+                        <input type="text" id="client-app-link" required placeholder="https://... or Android/Web build scope" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="client-notes" class="block text-xs font-semibold text-slate-700 mb-1">QA Requirements</label>
+                        <textarea id="client-notes" rows="3" required placeholder="Describe test flows, devices, or build features needed..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+                    </div>
+                    <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">
+                        Submit Client Request
+                    </button>
+                </form>
+
+                <div id="client-requests-list" class="space-y-2.5 pt-2"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 px-4 mt-8">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>© <span id="year-span">2026</span> NexaTest Labs. All rights reserved.</p>
+            <div class="flex items-center gap-4">
+                <button type="button" onclick="openPrivacyFromMenu()" class="hover:text-slate-800 cursor-pointer">Privacy</button>
+                <button type="button" onclick="openHelpFromMenu()" class="hover:text-slate-800 cursor-pointer">Help</button>
+                <button type="button" onclick="openReviewBoxFromMenu()" class="hover:text-slate-800 cursor-pointer">Reviews</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Generic Modal Backdrop -->
+    <div id="modal-backdrop" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto" onclick="handleBackdropClick(event)">
+        <div id="modal-card" class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 border border-slate-200 shadow-2xl space-y-4 my-auto">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h3 id="modal-title" class="text-base sm:text-lg font-extrabold text-slate-900">Modal</h3>
+                <button type="button" onclick="closeModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="modal-body" class="space-y-3 text-xs sm:text-sm text-slate-700"></div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'nexatest_labs_state_v1';
+
+        const defaultState = {
+            role: 'tester',
+            tester: null,
+            loggedIn: false,
+            verifiedTwoRupee: false,
+            verifiedAt: null,
+            testingLinkUrl: 'https://play.google.com/store',
+            adminUpi: 'nexatest@upi',
+            reviews: [],
+            finesTotal: 0,
+            withdrawnTotal: 0,
+            clientRequests: [],
+            publicReviews: [],
+            helpMessages: []
+        };
+
+        let appState = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+            } catch (e) {
+                return { ...defaultState };
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {}
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast-banner');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        function toggleMoreMenu(e) {
+            e.stopPropagation();
+            document.getElementById('more-menu-dropdown').classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', () => {
+            const dd = document.getElementById('more-menu-dropdown');
+            if (dd && !dd.classList.contains('hidden')) dd.classList.add('hidden');
+        });
+
+        function openModal(title, htmlContent) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = htmlContent;
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-backdrop').classList.add('hidden');
+        }
+
+        function handleBackdropClick(e) {
+            if (e.target.id === 'modal-backdrop') closeModal();
+        }
+
+        function switchRole(role) {
+            appState.role = role;
+            saveState();
+            const isTester = role === 'tester';
+            document.getElementById('tester-view').classList.toggle('hidden', !isTester);
+            document.getElementById('client-view').classList.toggle('hidden', isTester);
+
+            document.getElementById('tab-tester').className = isTester
+                ? 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer'
+                : 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+
+            document.getElementById('tab-client').className = !isTester
+                ? 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-xs transition cursor-pointer'
+                : 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+
+            renderAll();
+        }
+
+        function handleTesterRegistration(e) {
+            e.preventDefault();
+            const name = document.getElementById('tester-name').value.trim();
+            const whatsapp = document.getElementById('tester-whatsapp').value.trim();
+            const email = document.getElementById('tester-email').value.trim().toLowerCase();
+            const upi = document.getElementById('tester-upi').value.trim();
+            const password = document.getElementById('tester-password').value;
+            const refCode = document.getElementById('tester-referral-input').value.trim();
+
+            appState.tester = {
+                name,
+                whatsapp,
+                email,
+                upi,
+                password,
+                refCode,
+                refOwnCode: String(Math.floor(100000 + Math.random() * 900000)),
+                registeredAt: Date.now()
+            };
+            appState.loggedIn = true;
+            saveState();
+            renderAll();
+            showToast('Tester registered & logged in!');
+        }
+
+        function handleInlineTesterLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('tester-login-email').value.trim().toLowerCase();
+            const password = document.getElementById('tester-login-password').value;
+
+            if (!appState.tester) {
+                showToast('Please register first.');
+                return;
+            }
+            if (appState.tester.email === email && appState.tester.password === password) {
+                appState.loggedIn = true;
+                saveState();
+                renderAll();
+                showToast('Logged in to Tester Workspace.');
+            } else {
+                showToast('Invalid email or password.');
+            }
+        }
+
+        function logoutTester() {
+            appState.loggedIn = false;
+            saveState();
+            renderAll();
+            showToast('Logged out.');
+        }
+
+        function confirmTwoRupeeVerification() {
+            if (!appState.loggedIn) {
+                showToast('Please login first.');
+                return;
+            }
+            appState.verifiedTwoRupee = true;
+            if (!appState.verifiedAt) {
+                appState.verifiedAt = Date.now();
+            }
+            saveState();
+            renderAll();
+            showToast('₹2 verification recorded. 6-hour timer started.');
+        }
+
+        function openTestingAppLink() {
+            if (!appState.verifiedTwoRupee || !appState.verifiedAt) {
+                showToast('Complete ₹2 verification first.');
+                return;
+            }
+            const elapsedMs = Date.now() - appState.verifiedAt;
+            const sixHoursMs = 6 * 60 * 60 * 1000;
+            if (elapsedMs < sixHoursMs) {
+                const remMins = Math.ceil((sixHoursMs - elapsedMs) / 60000);
+                showToast(`Link unlocks in ${remMins} minutes (6-hour timer).`);
+                return;
+            }
+            window.open(appState.testingLinkUrl || 'https://play.google.com', '_blank', 'noopener,noreferrer');
+        }
+
+        function handlePostDailyReview(e) {
+            e.preventDefault();
+            if (!appState.loggedIn) {
+                showToast('Please login first.');
+                return;
+            }
+            const input = document.getElementById('daily-review-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const now = Date.now();
+            appState.reviews.unshift({
+                id: now,
+                text,
+                createdAt: now,
+                creditAt: now + 6 * 60 * 60 * 1000,
+                amount: 70
+            });
+            input.value = '';
+            saveState();
+            renderAll();
+            showToast('Review submitted! ₹70 will credit after 6 hours.');
+        }
+
+        function simulateMissedDay() {
+            if (!appState.loggedIn) {
+                showToast('Please login first.');
+                return;
+            }
+            appState.finesTotal = (appState.finesTotal || 0) + 10;
+            saveState();
+            renderAll();
+            showToast('Missed day logged: ₹10 fine applied.');
+        }
+
+        function requestUpiWithdrawal() {
+            if (!appState.loggedIn) {
+                showToast('Please login first.');
+                return;
+            }
+            const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+            const activeSince = appState.verifiedAt || (appState.tester && appState.tester.registeredAt) || Date.now();
+            const isUnlocked = (Date.now() - activeSince) >= thirtyDaysMs;
+
+            if (!isUnlocked) {
+                showToast('UPI withdrawal unlocks after 30 days of testing.');
+                return;
+            }
+            const { available } = computeWallet();
+            if (available <= 0) {
+                showToast('No available balance to withdraw.');
+                return;
+            }
+            appState.withdrawnTotal = (appState.withdrawnTotal || 0) + available;
+            saveState();
+            renderAll();
+            showToast(`Withdrawal of ₹${available} requested! Credits within 12 hours.`);
+        }
+
+        function computeWallet() {
+            const now = Date.now();
+            let credited = 0;
+            let pending = 0;
+
+            (appState.reviews || []).forEach((r) => {
+                if (now >= r.creditAt) credited += (r.amount || 70);
+                else pending += (r.amount || 70);
+            });
+
+            const fines = appState.finesTotal || 0;
+            const withdrawn = appState.withdrawnTotal || 0;
+            const available = Math.max(0, credited - fines - withdrawn);
+
+            return { available, pending, fines };
+        }
+
+        function handleClientRequestSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('client-name').value.trim();
+            const email = document.getElementById('client-email').value.trim();
+            const link = document.getElementById('client-app-link').value.trim();
+            const notes = document.getElementById('client-notes').value.trim();
+
+            appState.clientRequests.unshift({
+                id: Date.now(),
+                name,
+                email,
+                link,
+                notes,
+                status: 'Pending Admin Approval'
+            });
+            e.target.reset();
+            saveState();
+            renderClientRequests();
+            showToast('Client request submitted.');
+        }
+
+        function renderClientRequests() {
+            const container = document.getElementById('client-requests-list');
+            if (!appState.clientRequests.length) {
+                container.innerHTML = '';
+                return;
+            }
+            container.innerHTML = appState.clientRequests.map((req) => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(req.name)} • <span class="font-normal text-slate-600">${escapeHtml(req.link)}</span></div>
+                        <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(req.notes)}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${escapeHtml(req.status)}</span>
+                </div>
+            `).join('');
+        }
+
+        function openProfileModal() {
+            if (!appState.tester) {
+                openModal('Tester Profile', '<p>No tester profile registered yet. Complete Step 1 registration first.</p>');
+                return;
+            }
+            const t = appState.tester;
+            openModal('Tester Profile', `
+                <div class="space-y-2">
+                    <div><strong>Name:</strong> ${escapeHtml(t.name)}</div>
+                    <div><strong>Email:</strong> ${escapeHtml(t.email)}</div>
+                    <div><strong>WhatsApp:</strong> ${escapeHtml(t.whatsapp)}</div>
+                    <div><strong>UPI ID:</strong> ${escapeHtml(t.upi)}</div>
+                    <div><strong>Your 6-Digit Referral Code:</strong> <span class="font-mono font-bold text-indigo-700">${escapeHtml(t.refOwnCode || '------')}</span></div>
+                </div>
+            `);
+        }
+
+        function openReferModal() {
+            const code = (appState.tester && appState.tester.refOwnCode) || '------';
+            openModal('Refer & Earn (5% / 1 Yr)', `
+                <p>Share your 6-digit referral code with fellow testers. Referrals earn 5% reward share for 1 year.</p>
+                <div class="p-3 rounded-xl bg-slate-100 font-mono text-base font-extrabold text-center text-indigo-700">${escapeHtml(code)}</div>
+            `);
+        }
+
+        function openAdminLoginModal() {
+            openModal('Admin Login', `
+                <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Admin Email</label>
+                        <input type="email" id="admin-email-input" required placeholder="admin@nexatestlabs.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold mb-1">Passcode</label>
+                        <input type="password" id="admin-pass-input" required placeholder="Enter admin passcode" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold cursor-pointer">Sign In as Admin</button>
+                </form>
+            `);
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const pass = document.getElementById('admin-pass-input').value;
+            if (pass === '663355') {
+                closeModal();
+                openModal('Admin Console', `
+                    <div class="space-y-3">
+                        <p class="text-xs text-slate-600">Manage testing app link, admin UPI ID, and client requests.</p>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Admin UPI ID</label>
+                            <input type="text" id="admin-upi-edit" value="${escapeHtml(appState.adminUpi)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Testing App Link</label>
+                            <input type="url" id="admin-link-edit" value="${escapeHtml(appState.testingLinkUrl)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <button type="button" onclick="saveAdminSettings()" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold cursor-pointer">Save Settings</button>
+                    </div>
+                `);
+            } else {
+                showToast('Invalid admin passcode.');
+            }
+        }
+
+        function saveAdminSettings() {
+            appState.adminUpi = document.getElementById('admin-upi-edit').value.trim() || 'nexatest@upi';
+            appState.testingLinkUrl = document.getElementById('admin-link-edit').value.trim() || 'https://play.google.com';
+            saveState();
+            renderAll();
+            closeModal();
+            showToast('Admin settings updated.');
+        }
+
+        function openLoginFromMenu() {
+            document.getElementById('more-menu-dropdown').classList.add('hidden');
+            openModal('Tester Login', `
+                <form onsubmit="handleModalTesterLogin(event)" class="space-y-3">
+                    <input type="email" id="modal-login-email" required placeholder="Registered Email ID" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    <input type="password" id="modal-login-pass" required placeholder="Password" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold cursor-pointer">Login</button>
+                </form>
+            `);
+        }
+
+        function handleModalTesterLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('modal-login-email').value.trim().toLowerCase();
+            const pass = document.getElementById('modal-login-pass').value;
+            if (appState.tester && appState.tester.email === email && appState.tester.password === pass) {
+                appState.loggedIn = true;
+                saveState();
+                renderAll();
+                closeModal();
+                showToast('Logged in!');
+            } else {
+                showToast('Invalid credentials.');
+            }
+        }
+
+        function openPrivacyFromMenu() {
+            document.getElementById('more-menu-dropdown').classList.add('hidden');
+            openModal('Privacy Policy', `
+                <p>NexaTest Labs collects registration details, testing reviews, and payout information solely to operate beta testing cycles, calculate rewards/fines, and process payouts.</p>
+                <p>Never share private API secrets or payment secret keys in client-side code.</p>
+            `);
+        }
+
+        function openHelpFromMenu() {
+            document.getElementById('more-menu-dropdown').classList.add('hidden');
+            openModal('Help Box', `
+                <form onsubmit="handleHelpSubmit(event)" class="space-y-3">
+                    <textarea id="help-msg-input" rows="3" required placeholder="Ask a question about testing timers, reviews, or payouts..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+                    <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold cursor-pointer">Send Help Request</button>
+                </form>
+            `);
+        }
+
+        function handleHelpSubmit(e) {
+            e.preventDefault();
+            const msg = document.getElementById('help-msg-input').value.trim();
+            if (!msg) return;
+            appState.helpMessages.unshift({ id: Date.now(), msg });
+            saveState();
+            closeModal();
+            showToast('Help message submitted.');
+        }
+
+        function openReviewBoxFromMenu() {
+            document.getElementById('more-menu-dropdown').classList.add('hidden');
+            const items = (appState.publicReviews || []).map((r) => `
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">${escapeHtml(r.text)}</div>
+            `).join('');
+            openModal('Platform Review Box', `
+                <form onsubmit="handlePublicReviewSubmit(event)" class="space-y-3">
+                    <textarea id="public-review-input" rows="2" required placeholder="Share your experience with NexaTest Labs..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+                    <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold cursor-pointer">Post Review</button>
+                </form>
+                <div class="space-y-2 pt-2">${items}</div>
+            `);
+        }
+
+        function handlePublicReviewSubmit(e) {
+            e.preventDefault();
+            const text = document.getElementById('public-review-input').value.trim();
+            if (!text) return;
+            appState.publicReviews.unshift({ id: Date.now(), text });
+            saveState();
+            openReviewBoxFromMenu();
+            showToast('Review posted.');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderAll() {
+            const hasTester = Boolean(appState.tester);
+            const isLoggedIn = Boolean(hasTester && appState.loggedIn);
+
+            const regBadge = document.getElementById('reg-status-badge');
+            if (hasTester) {
+                regBadge.textContent = 'Registered';
+                regBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+            } else {
+                regBadge.textContent = 'Pending';
+                regBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+            }
+
+            document.getElementById('tester-login-gate').classList.toggle('hidden', !(hasTester && !isLoggedIn));
+            document.getElementById('tester-active-workspace').classList.toggle('hidden', !isLoggedIn);
+
+            document.getElementById('display-admin-upi').textContent = appState.adminUpi || 'nexatest@upi';
+
+            const verifyBadge = document.getElementById('verify-status-badge');
+            const timerText = document.getElementById('link-timer-status');
+            if (appState.verifiedTwoRupee && appState.verifiedAt) {
+                verifyBadge.textContent = 'Verified';
+                verifyBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+                const sixHoursMs = 6 * 60 * 60 * 1000;
+                const elapsed = Date.now() - appState.verifiedAt;
+                if (elapsed >= sixHoursMs) {
+                    timerText.textContent = 'Testing app link unlocked (valid for 30 days).';
+                } else {
+                    const minsLeft = Math.ceil((sixHoursMs - elapsed) / 60000);
+                    timerText.textContent = `6-hour timer running: ${minsLeft} minutes remaining.`;
+                }
+            } else {
+                verifyBadge.textContent = 'Unverified';
+                verifyBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+                timerText.textContent = 'Complete ₹2 verification to start 6-hour timer';
+            }
+
+            const reviewList = document.getElementById('review-history-list');
+            if (!appState.reviews.length) {
+                reviewList.innerHTML = '<p class="text-xs text-slate-400 text-center py-3 border border-dashed border-slate-200 rounded-xl">No daily reviews posted yet.</p>';
+            } else {
+                const now = Date.now();
+                reviewList.innerHTML = appState.reviews.map((r) => {
+                    const credited = now >= r.creditAt;
+                    return `
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+                            <p class="text-xs text-slate-800">${escapeHtml(r.text)}</p>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${credited ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                ${credited ? '+₹70 Credited' : '+₹70 Pending (6h)'}
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const { available, pending, fines } = computeWallet();
+            document.getElementById('wallet-balance-display').textContent = `₹${available}`;
+            document.getElementById('wallet-pending-display').textContent = `₹${pending}`;
+            document.getElementById('wallet-fines-display').textContent = `₹${fines}`;
+
+            renderClientRequests();
+        }
+
+        document.getElementById('year-span').textContent = new Date().getFullYear();
+        renderAll();
+        setInterval(renderAll, 30000);
+    </script>
+</body>
+</html>
