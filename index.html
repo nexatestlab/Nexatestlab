@@ -210,31 +210,88 @@
       <section id="view-app-client" aria-labelledby="tab-app-client" class="hidden"></section>
     </main>
 
-    <!-- Footer with 5-Tap Secret Admin Trigger (Opens Firebase Email/Password Admin Login) -->
-    <footer class="bg-white border-t border-slate-200 mt-12">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-slate-500">
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <button
-            type="button"
-            id="secret-admin-footer-trigger"
-            class="font-medium text-slate-700 hover:text-slate-950 transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded px-1 -mx-1"
-            title="NexaTest Labs"
-          >
-            &copy; 2026 NexaTest Labs
-          </button>
-          <span aria-hidden="true">&middot;</span>
-          <span>App Build, QA &amp; Beta Testing Platform</span>
+    <!-- Footer with Policy Links, Contact Details & 5-Tap Secret Admin Trigger -->
+    <footer class="bg-white border-t border-slate-200 mt-14">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+          <!-- Brand & Registered Location -->
+          <div class="md:col-span-5 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <button
+                type="button"
+                id="secret-admin-footer-trigger"
+                class="font-display text-lg font-bold text-slate-950 hover:text-blue-700 transition-colors cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded px-1 -mx-1"
+                title="NexaTest Labs"
+              >
+                NexaTest Labs
+              </button>
+              <span class="text-xs font-medium text-slate-500">App Build, QA &amp; Beta Testing</span>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed max-w-md">
+              Digital app engineering, closed beta testing cohorts, and daily QA verification platform.
+            </p>
+            <div class="pt-1 text-xs text-slate-500 space-y-1">
+              <p>Hyderabad, Telangana, India</p>
+              <p>
+                Support:
+                <a href="mailto:nexatestlabs@gmail.com" class="font-medium text-blue-700 hover:underline">nexatestlabs@gmail.com</a>
+              </p>
+            </div>
+          </div>
+
+          <!-- Legal & Compliance Policies -->
+          <div class="md:col-span-4 space-y-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-900">Policies &amp; Legal</h3>
+            <ul class="space-y-2 text-sm text-slate-600">
+              <li>
+                <a href="#terms" data-footer-action="terms" class="hover:text-slate-950 hover:underline transition-colors cursor-pointer">
+                  Terms and Conditions
+                </a>
+              </li>
+              <li>
+                <a href="#privacy" data-footer-action="privacy" class="hover:text-slate-950 hover:underline transition-colors cursor-pointer">
+                  Privacy Policy
+                </a>
+              </li>
+              <li>
+                <a href="#shipping" data-footer-action="shipping" class="hover:text-slate-950 hover:underline transition-colors cursor-pointer">
+                  Shipping Policy (Digital Service Delivery)
+                </a>
+              </li>
+              <li>
+                <a href="#refunds" data-footer-action="refunds" class="hover:text-slate-950 hover:underline transition-colors cursor-pointer">
+                  Cancellation and Refunds Policy
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Support & Feedback -->
+          <div class="md:col-span-3 space-y-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-900">Support</h3>
+            <ul class="space-y-2 text-sm text-slate-600">
+              <li>
+                <a href="#contact" data-footer-action="contact" class="hover:text-slate-950 hover:underline transition-colors cursor-pointer">
+                  Contact Us
+                </a>
+              </li>
+              <li>
+                <button type="button" data-footer-action="help" class="hover:text-slate-950 hover:underline transition-colors cursor-pointer text-left">
+                  Help Box
+                </button>
+              </li>
+              <li>
+                <button type="button" data-footer-action="review" class="hover:text-slate-950 hover:underline transition-colors cursor-pointer text-left">
+                  Review Box
+                </button>
+              </li>
+            </ul>
+          </div>
         </div>
-        <div class="flex flex-wrap items-center gap-4 text-sm">
-          <button type="button" data-footer-action="privacy" class="hover:text-slate-900 transition-colors cursor-pointer">
-            Privacy Policy
-          </button>
-          <button type="button" data-footer-action="help" class="hover:text-slate-900 transition-colors cursor-pointer">
-            Help Box
-          </button>
-          <button type="button" data-footer-action="review" class="hover:text-slate-900 transition-colors cursor-pointer">
-            Review Box
-          </button>
+
+        <div class="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
+          <p>&copy; 2026 NexaTest Labs. All rights reserved.</p>
+          <p>100% Digital QA &amp; Software Services &middot; Hyderabad, Telangana</p>
         </div>
       </div>
     </footer>
@@ -2472,23 +2529,122 @@
         document.getElementById('calc-daily').addEventListener('input', updateCalc);
       }
 
-      // ---------- 3-Dots Menu Modals (Privacy, Help Box, Review Box) ----------
+      // ---------- Policy, Legal & 3-Dots Menu Modals ----------
+      function renderPolicyNavTabs(activeKey) {
+        const tabs = [
+          { key: 'terms', label: 'Terms' },
+          { key: 'privacy', label: 'Privacy' },
+          { key: 'shipping', label: 'Digital Delivery' },
+          { key: 'refunds', label: 'Refunds' },
+          { key: 'contact', label: 'Contact Us' }
+        ];
+        return `
+          <div class="flex flex-wrap gap-1.5 pb-4 mb-4 border-b border-slate-200">
+            ${tabs
+              .map(
+                (t) => `
+                <button
+                  type="button"
+                  data-policy-switch="${t.key}"
+                  class="min-h-[34px] px-3 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                    activeKey === t.key
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }"
+                >
+                  ${t.label}
+                </button>
+              `
+              )
+              .join('')}
+          </div>
+        `;
+      }
+
+      function bindPolicyModalEvents(closeBtnId) {
+        const closeBtn = document.getElementById(closeBtnId);
+        if (closeBtn) {
+          closeBtn.addEventListener('click', closeModal);
+        }
+        document.querySelectorAll('[data-policy-switch]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openPolicyByKey(btn.getAttribute('data-policy-switch'));
+          });
+        });
+      }
+
+      function openPolicyByKey(key) {
+        if (key === 'terms') openTermsModal();
+        else if (key === 'privacy') openPrivacyModal();
+        else if (key === 'shipping') openShippingPolicyModal();
+        else if (key === 'refunds') openRefundsPolicyModal();
+        else if (key === 'contact') openContactUsModal();
+      }
+
+      function openTermsModal() {
+        openModal(
+          'Terms and Conditions — NexaTest Labs',
+          `
+            ${renderPolicyNavTabs('terms')}
+            <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
+              <p class="text-xs text-slate-500">Effective Date: December 15, 2026 &middot; NexaTest Labs (Hyderabad, Telangana, India)</p>
+              <p>
+                <strong>1. Acceptance of Terms:</strong> By registering as an App Tester, submitting an App Build or App Testing request as an App Client, or completing a ₹2 verification payment on NexaTest Labs, you agree to be bound by these Terms and Conditions.
+              </p>
+              <p>
+                <strong>2. Platform Services:</strong> NexaTest Labs provides software build engineering, closed beta testing management, and QA review coordination. All deliverables and tester workspaces are strictly digital.
+              </p>
+              <p>
+                <strong>3. Tester Verification &amp; 30-Day Testing Cycle:</strong> New testers must complete the one-time ₹2 verification payment (via Razorpay Payment Link or approved UPI) to activate a 30-day testing pass. Following confirmed payment, a mandatory 6-hour security and provisioning timer runs before the private Testing App Link unlocks. During Months 1–3, active testers are assigned 1 app per cycle and must perform at least 15 minutes of daily testing.
+              </p>
+              <p>
+                <strong>4. Daily Reviews, Fines &amp; Wallet Withdrawals:</strong> Submitting a valid daily QA review schedules a ₹70 credit into your Tester Wallet after 6 hours. Logging or incurring a missed testing day deducts a ₹10 fine. Accumulated net balances become eligible for UPI withdrawal upon completing the 30-day cycle and settle within 12 hours to the verified UPI ID on file.
+              </p>
+              <p>
+                <strong>5. Confidentiality &amp; Non-Disclosure:</strong> Pre-release APKs, Play Store closed-testing URLs, build notes, and client requirements shared through NexaTest Labs are confidential. Testers shall not copy, redistribute, reverse-engineer, or publicly leak unreleased builds.
+              </p>
+              <p>
+                <strong>6. Prohibited Conduct:</strong> Creating duplicate accounts, submitting automated or fabricated reviews, falsifying payment references, or bypassing timers is strictly prohibited and may result in immediate account termination and forfeiture of unverified credits.
+              </p>
+              <p>
+                <strong>7. Governing Law &amp; Disputes:</strong> These terms are governed by the laws of India, with exclusive jurisdiction vested in the competent courts of Hyderabad, Telangana. For queries, contact <a href="mailto:nexatestlabs@gmail.com" class="text-blue-700 hover:underline font-medium">nexatestlabs@gmail.com</a>.
+              </p>
+              <div class="pt-2 flex justify-end">
+                <button type="button" id="terms-close-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
+                  Close
+                </button>
+              </div>
+            </div>
+          `,
+          'max-w-2xl'
+        );
+        bindPolicyModalEvents('terms-close-btn');
+      }
+
       function openPrivacyModal() {
         openModal(
           'Privacy Policy — NexaTest Labs',
           `
+            ${renderPolicyNavTabs('privacy')}
             <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
+              <p class="text-xs text-slate-500">Effective Date: December 15, 2026 &middot; NexaTest Labs (Hyderabad, Telangana, India)</p>
               <p>
-                <strong>1. Information We Collect:</strong> NexaTest Labs collects tester and client registration details including Full Name, WhatsApp Number, Gmail/Email ID, UPI ID, and project requirement notes strictly to coordinate application builds, closed beta testing, and payout settlements.
+                <strong>1. Information We Collect:</strong> NexaTest Labs collects tester and client registration details including Full Name, WhatsApp Number, Gmail/Email ID, UPI ID, referral codes, QA feedback logs, and project requirement notes strictly to coordinate application builds, closed beta testing, and payout settlements.
               </p>
               <p>
-                <strong>2. Testing Confidentiality &amp; NDA:</strong> Private testing app links unlocked after the ₹2 verification and 6-hour timer are strictly confidential. Testers agree not to redistribute pre-release builds or screenshots outside NexaTest Labs review logs.
+                <strong>2. Payment &amp; Razorpay Processing:</strong> Verification payments (₹2) are processed externally through Razorpay Payment Links. NexaTest Labs does not store your card numbers, net-banking credentials, or UPI PINs; we receive only verification status and payment reference identifiers required to unlock your testing workspace.
               </p>
               <p>
-                <strong>3. Payouts &amp; UPI Settlement:</strong> Daily review credits (₹70 after 6 hours) and missed-day deductions (₹10) are tracked transparently in your Tester Wallet. UPI withdrawals unlock after the 30-day testing cycle and settle within 12 hours.
+                <strong>3. Cloud Storage &amp; Authentication:</strong> Application records, platform settings, client requests, and support tickets are persisted using Google Firebase (Authentication and Cloud Firestore) alongside browser storage for session continuity. Administrative consoles are restricted to verified administrator accounts.
               </p>
               <p>
-                <strong>4. Security &amp; Administration:</strong> Administrative access is secured by Firebase Email/Password authentication and Firestore security rules. Support inquiries submitted in Help Box are accessible only to authorized NexaTest Labs administrators.
+                <strong>4. Testing Confidentiality &amp; NDA:</strong> Private testing app links unlocked after the ₹2 verification and 6-hour timer are strictly confidential. Testers agree not to redistribute pre-release builds or screenshots outside NexaTest Labs review logs.
+              </p>
+              <p>
+                <strong>5. Data Sharing &amp; Retention:</strong> We do not sell or rent user personal information to third-party advertisers. Information is shared only as necessary between authorized NexaTest Labs administrators, payment processors (Razorpay), and cloud infrastructure providers (Firebase) to operate the service.
+              </p>
+              <p>
+                <strong>6. Your Rights &amp; Grievance Contact:</strong> You may update personal profile details anytime from the Profile menu or request account/data deletion by writing to <a href="mailto:nexatestlabs@gmail.com" class="text-blue-700 hover:underline font-medium">nexatestlabs@gmail.com</a> (Address: Hyderabad, Telangana, India).
               </p>
               <div class="pt-2 flex justify-end">
                 <button type="button" id="priv-close-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
@@ -2496,9 +2652,132 @@
                 </button>
               </div>
             </div>
-          `
+          `,
+          'max-w-2xl'
         );
-        document.getElementById('priv-close-btn').addEventListener('click', closeModal);
+        bindPolicyModalEvents('priv-close-btn');
+      }
+
+      function openShippingPolicyModal() {
+        openModal(
+          'Shipping Policy (Digital Service Delivery) — NexaTest Labs',
+          `
+            ${renderPolicyNavTabs('shipping')}
+            <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
+              <p class="text-xs text-slate-500">Effective Date: December 15, 2026 &middot; 100% Digital Delivery Platform</p>
+              <p>
+                <strong>1. Digital-Only Platform (No Physical Shipping):</strong> NexaTest Labs operates exclusively as an online software engineering, QA, and closed beta testing service. No physical products, packages, or hardware devices are shipped or couriered.
+              </p>
+              <p>
+                <strong>2. Tester Workspace &amp; Link Delivery Timeline:</strong>
+              </p>
+              <ul class="list-disc pl-5 space-y-1.5 text-slate-700">
+                <li><strong>Account Registration:</strong> Instant digital access to the Tester Desk Login Gate upon registration.</li>
+                <li><strong>₹2 Payment Verification:</strong> Once Razorpay redirects back to NexaTest Labs with payment confirmation (<code>?payment=success</code>), your account is automatically marked Verified in Firestore.</li>
+                <li><strong>Private Testing App Link Unlock:</strong> Testing app links unlock automatically inside your Tester Desk exactly <strong>6 hours</strong> after payment verification is confirmed.</li>
+              </ul>
+              <p>
+                <strong>3. App Client Build &amp; Testing Delivery:</strong> Client project briefs enter <em>Pending Admin Approval</em> immediately upon submission. Once marked <em>Accepted</em> by Admin, closed-testing cohort setup, APK/Play Console test access, and build milestones are delivered digitally via the Client Dashboard, registered Gmail, and WhatsApp according to the agreed project schedule.
+              </p>
+              <p>
+                <strong>4. Delivery Assistance:</strong> If your digital testing link does not unlock after the 6-hour timer completes or you do not receive client onboarding confirmation, contact <a href="mailto:nexatestlabs@gmail.com" class="text-blue-700 hover:underline font-medium">nexatestlabs@gmail.com</a> or submit a ticket in the Help Box.
+              </p>
+              <div class="pt-2 flex justify-end">
+                <button type="button" id="ship-close-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
+                  Close
+                </button>
+              </div>
+            </div>
+          `,
+          'max-w-2xl'
+        );
+        bindPolicyModalEvents('ship-close-btn');
+      }
+
+      function openRefundsPolicyModal() {
+        openModal(
+          'Cancellation and Refunds Policy — NexaTest Labs',
+          `
+            ${renderPolicyNavTabs('refunds')}
+            <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
+              <p class="text-xs text-slate-500">Effective Date: December 15, 2026 &middot; NexaTest Labs (Hyderabad, Telangana, India)</p>
+              <p>
+                <strong>1. ₹2 Tester Verification Fee:</strong> The ₹2 payment is a nominal identity and anti-bot verification fee used to activate your 30-day testing pass and 6-hour testing link provisioning timer. Once verification is activated on your account, the ₹2 verification fee is non-refundable.
+              </p>
+              <p>
+                <strong>2. Duplicate or Failed Payment Refunds:</strong> If ₹2 (or any client payment) is debited from your bank/UPI account due to a network failure, duplicate transaction, or technical error without activating verification on your account, you are eligible for a full refund upon providing your Razorpay Payment ID / UTR reference.
+              </p>
+              <p>
+                <strong>3. App Client Build &amp; Testing Orders:</strong> Clients may cancel a submitted request at no charge while its status remains <em>Pending Admin Approval</em>. Once a request is marked <em>Accepted</em> and build engineering or beta tester allocation has commenced, cancellations are evaluated pro-rata for uninitiated milestones only.
+              </p>
+              <p>
+                <strong>4. How to Request a Refund &amp; Processing Time:</strong> Send your cancellation or refund request within <strong>7 days</strong> of the transaction to <a href="mailto:nexatestlabs@gmail.com" class="text-blue-700 hover:underline font-medium">nexatestlabs@gmail.com</a> with your registered Email ID, transaction date, and Razorpay Payment ID / UTR. Approved refunds are processed back to the original payment method or UPI within <strong>5–7 business days</strong>.
+              </p>
+              <div class="pt-2 flex justify-end">
+                <button type="button" id="ref-close-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
+                  Close
+                </button>
+              </div>
+            </div>
+          `,
+          'max-w-2xl'
+        );
+        bindPolicyModalEvents('ref-close-btn');
+      }
+
+      function openContactUsModal() {
+        openModal(
+          'Contact Us — NexaTest Labs',
+          `
+            ${renderPolicyNavTabs('contact')}
+            <div class="space-y-5 text-sm text-slate-700 leading-relaxed">
+              <p class="text-slate-600">
+                Reach out to NexaTest Labs for tester verification assistance, App Build &amp; QA inquiries, billing questions, or policy support.
+              </p>
+
+              <dl class="divide-y divide-slate-100 border border-slate-200 rounded-xl px-4 bg-slate-50">
+                <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Legal / Brand Name</dt>
+                  <dd class="font-semibold text-slate-950">NexaTest Labs</dd>
+                </div>
+                <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Official Email</dt>
+                  <dd class="flex items-center gap-2">
+                    <a href="mailto:nexatestlabs@gmail.com" class="font-mono-tabular font-semibold text-blue-700 hover:underline">nexatestlabs@gmail.com</a>
+                    <button type="button" id="contact-copy-email-btn" class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer">
+                      Copy
+                    </button>
+                  </dd>
+                </div>
+                <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Registered Address</dt>
+                  <dd class="font-medium text-slate-950">Hyderabad, Telangana, India</dd>
+                </div>
+                <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Support Hours</dt>
+                  <dd class="text-slate-700">Monday – Saturday, 10:00 AM – 7:00 PM IST</dd>
+                </div>
+              </dl>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <button type="button" id="contact-open-helpbox-btn" class="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer">
+                  Submit Ticket via Help Box
+                </button>
+                <button type="button" id="contact-close-btn" class="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
+                  Close
+                </button>
+              </div>
+            </div>
+          `,
+          'max-w-2xl'
+        );
+        bindPolicyModalEvents('contact-close-btn');
+        document.getElementById('contact-copy-email-btn').addEventListener('click', () => {
+          copyText('nexatestlabs@gmail.com', 'Support Email');
+        });
+        document.getElementById('contact-open-helpbox-btn').addEventListener('click', () => {
+          openHelpBoxModal();
+        });
       }
 
       function openHelpBoxModal() {
@@ -3699,13 +3978,28 @@
         });
 
         document.querySelectorAll('[data-footer-action]').forEach((btn) => {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
             const action = btn.getAttribute('data-footer-action');
-            if (action === 'privacy') openPrivacyModal();
+            if (action === 'terms' || action === 'privacy' || action === 'shipping' || action === 'refunds' || action === 'contact') {
+              openPolicyByKey(action);
+              if (window.history && window.history.replaceState) {
+                window.history.replaceState({}, document.title, window.location.pathname + window.location.search + '#' + action);
+              }
+            }
             if (action === 'help') openHelpBoxModal();
             if (action === 'review') openReviewBoxModal();
           });
         });
+
+        function handlePolicyHashRoute() {
+          const h = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+          if (h === 'terms' || h === 'privacy' || h === 'shipping' || h === 'refunds' || h === 'contact') {
+            openPolicyByKey(h);
+          }
+        }
+        window.addEventListener('hashchange', handlePolicyHashRoute);
+        handlePolicyHashRoute();
 
         document.getElementById('nav-profile-btn').addEventListener('click', openProfileModal);
         document.getElementById('nav-refer-btn').addEventListener('click', openReferModal);
