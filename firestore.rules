@@ -49,12 +49,33 @@ service cloud.firestore {
 
     function isValidPlatformSettings(data) {
       return data.keys().hasAll(['testingAppLink', 'verificationUpiId', 'updatedBy', 'updatedAt']) &&
-        data.keys().hasOnly(['testingAppLink', 'verificationUpiId', 'razorpayPaymentLink', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['testingAppLink', 'verificationUpiId', 'razorpayKeyId', 'razorpayPaymentLink', 'updatedBy', 'updatedAt']) &&
         data.testingAppLink is string && data.testingAppLink.size() >= 5 && data.testingAppLink.size() <= 500 &&
         data.verificationUpiId is string && data.verificationUpiId.size() >= 3 && data.verificationUpiId.size() <= 120 &&
+        (!('razorpayKeyId' in data) || (data.razorpayKeyId is string && data.razorpayKeyId.size() <= 80)) &&
         (!('razorpayPaymentLink' in data) || (data.razorpayPaymentLink is string && data.razorpayPaymentLink.size() <= 500)) &&
         isValidId(data.updatedBy) &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentRecord(data) {
+      return data.keys().hasAll(['ownerId', 'razorpay_payment_id', 'userName', 'userEmail', 'planName', 'amountPaise', 'amountInr', 'currency', 'status', 'createdAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'razorpay_payment_id', 'userName', 'userEmail', 'userWhatsapp',
+          'planName', 'amountPaise', 'amountInr', 'currency', 'status', 'keyMode', 'createdAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.razorpay_payment_id is string && data.razorpay_payment_id.size() >= 4 && data.razorpay_payment_id.size() <= 80 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.userEmail is string && data.userEmail.size() >= 1 && data.userEmail.size() <= 160 &&
+        (!('userWhatsapp' in data) || (data.userWhatsapp is string && data.userWhatsapp.size() <= 40)) &&
+        data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 160 &&
+        data.amountPaise is number && data.amountPaise >= 100 &&
+        data.amountInr is number && data.amountInr >= 1 &&
+        data.currency == 'INR' &&
+        data.status == 'paid' &&
+        (!('keyMode' in data) || (data.keyMode is string && data.keyMode in ['test', 'live'])) &&
+        data.createdAt is timestamp;
     }
 
     function isValidTesterProfile(data) {
@@ -157,7 +178,7 @@ service cloud.firestore {
         incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time;
       allow update: if isValidId(settingId) && isAdmin() && isValidPlatformSettings(incoming()) &&
         incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['testingAppLink', 'verificationUpiId', 'razorpayPaymentLink', 'updatedBy', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['testingAppLink', 'verificationUpiId', 'razorpayKeyId', 'razorpayPaymentLink', 'updatedBy', 'updatedAt']);
       allow delete: if false;
     }
 
@@ -237,6 +258,16 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isValidId(peerId) && isValidId(messageId) && isAdmin();
       }
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (isAdmin() || isOwner(existing().ownerId));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(paymentId) && isVerifiedUser() && isValidPaymentRecord(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(paymentId) && isAdmin();
     }
 
     match /activities/{activityId} {

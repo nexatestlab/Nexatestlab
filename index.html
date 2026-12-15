@@ -509,6 +509,7 @@
       // ---------- Constants ----------
       const STORAGE_KEY = 'nexatest_labs_state_v2';
       const PENDING_PAYMENT_EMAIL_KEY = 'nexatest_pending_razorpay_email';
+      const DEFAULT_RAZORPAY_KEY_ID = 'rzp_test_UBaJVLOWPPcmvz';
       const ADMIN_EMAIL = 'nexatestlabs@gmail.com';
       const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
       const FIFTEEN_MINS_SEC = 15 * 60;
@@ -544,6 +545,7 @@
       let pendingPaymentSuccessReturn = false;
       let pendingPaymentReturnTxId = '';
       let pendingFirestoreVerifyEmail = '';
+      let razorpayScriptPromise = null;
 
       function isSafeHttpUrl(raw) {
         if (!raw || typeof raw !== 'string') return false;
@@ -555,6 +557,220 @@
         }
       }
 
+      function getActiveRazorpayKeyId() {
+        const configured = (state?.settings?.razorpayKeyId || '').trim();
+        return configured || DEFAULT_RAZORPAY_KEY_ID;
+      }
+
+      function loadRazorpayCheckoutScript() {
+        if (typeof window.Razorpay === 'function') {
+          return Promise.resolve(true);
+        }
+        if (razorpayScriptPromise) return razorpayScriptPromise;
+        razorpayScriptPromise = new Promise((resolve, reject) => {
+          const src = 'https://checkout.razorpay.com/v1/checkout.js';
+          const existing = document.querySelector(`script[src="${src}"]`);
+          if (existing) {
+            existing.addEventListener('load', () => resolve(true));
+            existing.addEventListener('error', () => {
+              razorpayScriptPromise = null;
+              reject(new Error('Failed to load Razorpay Checkout script.'));
+            });
+            return;
+          }
+          const script = document.createElement('script');
+          script.src = src;
+          script.async = true;
+          script.onload = () => resolve(true);
+          script.onerror = () => {
+            razorpayScriptPromise = null;
+            reject(new Error('Unable to load Razorpay Checkout. Check your internet connection.'));
+          };
+          document.head.appendChild(script);
+        });
+        return razorpayScriptPromise;
+      }
+
+      async function savePaymentRecordToFirestore(receipt) {
+        if (!db || !receipt || !receipt.razorpay_payment_id) return;
+        const docId = sanitizeDocId(receipt.razorpay_payment_id);
+        try {
+          await setDoc(doc(db, 'payments', docId), {
+            ownerId: firebaseUser?.uid || sanitizeDocId(receipt.userEmail || 'guest'),
+            razorpay_payment_id: receipt.razorpay_payment_id,
+            userName: String(receipt.userName || 'NexaTest User').slice(0, 120),
+            userEmail: String(receipt.userEmail || 'guest@nexatestlabs.com').slice(0, 160),
+            userWhatsapp: String(receipt.userWhatsapp || '').slice(0, 40),
+            planName: String(receipt.planName || 'App Testing & QA Verification Service').slice(0, 160),
+            amountPaise: Number(receipt.amountPaise) || 200,
+            amountInr: Number(receipt.amountInr) || 2,
+            currency: 'INR',
+            status: 'paid',
+            keyMode: receipt.keyMode === 'live' ? 'live' : 'test',
+            createdAt: serverTimestamp()
+          });
+        } catch (err) {
+          console.warn('Firestore payment record sync skipped:', err?.message || err);
+        }
+      }
+
+      function openPaymentReceiptModal(receipt) {
+        if (!receipt) return;
+        openModal(
+          'Payment Confirmation Receipt — NexaTest Labs',
+          `
+            <div class="space-y-5">
+              <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-3">
+                <div class="w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Status: PAID</p>
+                  <h3 class="font-display text-lg font-bold text-slate-950 mt-0.5">Payment Confirmed</h3>
+                  <p class="text-xs text-emerald-900 mt-0.5">
+                    Your Razorpay payment has been recorded and synced to NexaTest Labs.
+                  </p>
+                </div>
+              </div>
+
+              <dl class="divide-y divide-slate-100 border border-slate-200 rounded-xl px-4 text-sm">
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <dt class="text-slate-500">Razorpay Payment ID</dt>
+                  <dd class="flex items-center gap-2">
+                    <span class="font-mono-tabular font-semibold text-slate-950">${escapeHtml(receipt.razorpay_payment_id)}</span>
+                    <button type="button" id="receipt-copy-id-btn" class="px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer">
+                      Copy
+                    </button>
+                  </dd>
+                </div>
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <dt class="text-slate-500">Amount Paid</dt>
+                  <dd class="font-mono-tabular font-bold text-slate-950">${formatCurrency(receipt.amountInr)} (INR)</dd>
+                </div>
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <dt class="text-slate-500">Service / Plan</dt>
+                  <dd class="font-medium text-slate-900 text-right">${escapeHtml(receipt.planName)}</dd>
+                </div>
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <dt class="text-slate-500">Customer Name</dt>
+                  <dd class="font-medium text-slate-900 text-right">${escapeHtml(receipt.userName)}</dd>
+                </div>
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <dt class="text-slate-500">Customer Email</dt>
+                  <dd class="font-medium text-slate-900 text-right">${escapeHtml(receipt.userEmail)}</dd>
+                </div>
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <dt class="text-slate-500">Date &amp; Time</dt>
+                  <dd class="font-mono-tabular text-xs text-slate-700 text-right">${formatDateTime(receipt.createdAt)}</dd>
+                </div>
+              </dl>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span class="text-xs text-slate-500">Mode: ${receipt.keyMode === 'live' ? 'Live' : 'Test'} Checkout</span>
+                <button type="button" id="receipt-done-btn" class="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
+                  Done
+                </button>
+              </div>
+            </div>
+          `
+        );
+
+        document.getElementById('receipt-copy-id-btn').addEventListener('click', () => {
+          copyText(receipt.razorpay_payment_id, 'Payment ID');
+        });
+        document.getElementById('receipt-done-btn').addEventListener('click', closeModal);
+      }
+
+      async function launchRazorpayStandardCheckout(opts) {
+        const {
+          amountPaise,
+          planName,
+          description,
+          userDetails,
+          onPaid,
+          onError,
+          onCancel
+        } = opts;
+
+        const keyId = getActiveRazorpayKeyId();
+        await loadRazorpayCheckoutScript();
+
+        if (typeof window.Razorpay !== 'function') {
+          throw new Error('Razorpay Checkout could not be initialized.');
+        }
+
+        const options = {
+          key: keyId,
+          amount: Number(amountPaise),
+          currency: 'INR',
+          name: 'NexaTest Labs',
+          description: description || 'App Testing & QA Verification Service',
+          prefill: {
+            name: userDetails?.name || '',
+            email: userDetails?.email || '',
+            contact: userDetails?.whatsapp || ''
+          },
+          notes: {
+            plan: planName || 'App Testing & QA Verification Service',
+            userEmail: userDetails?.email || ''
+          },
+          theme: {
+            color: '#2563EB'
+          },
+          handler: async function (response) {
+            const receipt = {
+              id: response.razorpay_payment_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              userName: userDetails?.name || 'NexaTest Customer',
+              userEmail: userDetails?.email || 'Not provided',
+              userWhatsapp: userDetails?.whatsapp || '',
+              planName: planName || 'App Testing & QA Verification Service',
+              amountPaise: Number(amountPaise),
+              amountInr: Number(amountPaise) / 100,
+              currency: 'INR',
+              status: 'paid',
+              keyMode: keyId.startsWith('rzp_live_') ? 'live' : 'test',
+              createdAt: Date.now()
+            };
+
+            if (!Array.isArray(state.payments)) state.payments = [];
+            state.payments.unshift(receipt);
+            saveState();
+
+            await savePaymentRecordToFirestore(receipt);
+
+            logActivity(
+              receipt.userName,
+              'Payment',
+              'Razorpay Payment Paid (' + formatCurrency(receipt.amountInr) + ')',
+              receipt.planName + ' · ID: ' + receipt.razorpay_payment_id
+            );
+
+            if (typeof onPaid === 'function') {
+              await onPaid(receipt);
+            }
+
+            openPaymentReceiptModal(receipt);
+            showToast('Payment successful! Confirmation receipt ready.');
+          },
+          modal: {
+            ondismiss: function () {
+              if (typeof onCancel === 'function') onCancel();
+            }
+          }
+        };
+
+        const rzp = new window.Razorpay(options);
+        rzp.on('payment.failed', function (resp) {
+          const msg = resp?.error?.description || 'Payment was declined or cancelled.';
+          if (typeof onError === 'function') onError(msg);
+          showToast(msg, 'error');
+        });
+        rzp.open();
+      }
+
       async function loadPlatformSettingsFromFirestore() {
         if (!db) return;
         try {
@@ -563,9 +779,7 @@
             const data = snap.data();
             if (data.testingAppLink) state.settings.testingAppLink = data.testingAppLink;
             if (data.verificationUpiId) state.settings.verificationUpiId = data.verificationUpiId;
-            if (typeof data.razorpayPaymentLink === 'string') {
-              state.settings.razorpayPaymentLink = data.razorpayPaymentLink;
-            }
+            if (data.razorpayKeyId) state.settings.razorpayKeyId = data.razorpayKeyId;
             saveState();
             renderTesterDesk();
           }
@@ -828,9 +1042,10 @@
           settings: {
             testingAppLink: 'https://play.google.com/apps/testing/com.nexatestlabs.beta',
             verificationUpiId: 'nexatestlabs@upi',
-            razorpayPaymentLink: ''
+            razorpayKeyId: DEFAULT_RAZORPAY_KEY_ID
           },
           testers: [],
+          payments: [],
           activeTesterEmail: null,
           activeClientProfile: null,
           savedReferCode: '',
@@ -926,9 +1141,7 @@
             const data = settingsSnap.data();
             if (data.testingAppLink) state.settings.testingAppLink = data.testingAppLink;
             if (data.verificationUpiId) state.settings.verificationUpiId = data.verificationUpiId;
-            if (typeof data.razorpayPaymentLink === 'string') {
-              state.settings.razorpayPaymentLink = data.razorpayPaymentLink;
-            }
+            if (data.razorpayKeyId) state.settings.razorpayKeyId = data.razorpayKeyId;
           }
         } catch (error) {
           try {
@@ -979,6 +1192,36 @@
                 });
               }
             });
+          }
+        } catch (_) {}
+
+        // 1c. Razorpay Payments Ledger
+        try {
+          const paySnap = await getDocs(
+            query(collection(db, 'payments'), orderBy('createdAt', 'desc'), limit(100))
+          );
+          if (!paySnap.empty) {
+            const remotePayments = paySnap.docs.map((pd) => {
+              const d = pd.data();
+              return {
+                id: pd.id,
+                razorpay_payment_id: d.razorpay_payment_id || pd.id,
+                userName: d.userName || 'Customer',
+                userEmail: d.userEmail || '',
+                userWhatsapp: d.userWhatsapp || '',
+                planName: d.planName || 'App Testing & QA Verification Service',
+                amountPaise: Number(d.amountPaise) || 200,
+                amountInr: Number(d.amountInr) || 2,
+                currency: d.currency || 'INR',
+                status: d.status || 'paid',
+                keyMode: d.keyMode || 'test',
+                createdAt: d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()
+              };
+            });
+            const localOnly = (state.payments || []).filter(
+              (lp) => !remotePayments.some((rp) => rp.razorpay_payment_id === lp.razorpay_payment_id)
+            );
+            state.payments = remotePayments.concat(localOnly);
           }
         } catch (_) {}
 
@@ -1427,11 +1670,11 @@
                     ? `
                       <div class="space-y-4">
                         <p class="text-sm text-slate-600 leading-relaxed">
-                          Complete a one-time <strong>₹2 payment</strong> via Razorpay Payment Link (UPI, GPay, PhonePe, Paytm, Card). After paying, Razorpay redirects you back here and your account is automatically verified in Firestore to start your <strong>6-hour timer</strong>.
+                          Complete a one-time <strong>₹2 payment</strong> directly via Razorpay Checkout (UPI, GPay, PhonePe, Paytm, Card). Once payment succeeds, your account is verified in Firestore, a confirmation receipt is issued, and your <strong>6-hour timer</strong> starts immediately.
                         </p>
 
-                        <button type="button" id="razorpay-pay-2rs-btn" class="w-full min-h-[46px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors cursor-pointer">
-                          Pay ₹2 via Razorpay Payment Link
+                        <button type="button" id="razorpay-pay-2rs-btn" class="w-full min-h-[46px] px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer">
+                          Pay ₹2 via Razorpay
                         </button>
                         <div id="razorpay-pay-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg p-3"></div>
 
@@ -1473,7 +1716,11 @@
                           </p>
                         </div>
                         <div class="text-xs text-slate-500 space-y-1">
-                          ${tester.razorpayPaymentId ? `<p>Razorpay Payment ID: <span class="font-mono-tabular font-semibold text-slate-700">${escapeHtml(tester.razorpayPaymentId)}</span></p>` : ''}
+                          ${
+                            tester.razorpayPaymentId
+                              ? `<p>Razorpay Payment ID: <span class="font-mono-tabular font-semibold text-slate-700">${escapeHtml(tester.razorpayPaymentId)}</span> &middot; <button type="button" id="view-tester-receipt-btn" class="text-blue-700 hover:underline font-medium cursor-pointer">View Receipt</button></p>`
+                              : ''
+                          }
                           <p>Confirmed at: ${formatDateTime(tester.verifiedAt)}</p>
                           <p>Unlock scheduled: ${formatDateTime(tester.linkUnlockAt)}</p>
                           <p>Pass validity: 30 days (1 month) &middot; 1 app during Months 1–3</p>
@@ -1492,6 +1739,11 @@
                             <button type="button" id="copy-app-link-btn" class="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg cursor-pointer">
                               Copy Link
                             </button>
+                            ${
+                              tester.razorpayPaymentId
+                                ? `<button type="button" id="view-tester-receipt-btn" class="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-50 rounded-lg cursor-pointer">View Receipt</button>`
+                                : ''
+                            }
                           </div>
                         </div>
 
@@ -1752,25 +2004,72 @@
 
         const razorpayBtn = document.getElementById('razorpay-pay-2rs-btn');
         if (razorpayBtn) {
-          razorpayBtn.addEventListener('click', () => {
+          razorpayBtn.addEventListener('click', async () => {
             const errBox = document.getElementById('razorpay-pay-error');
             errBox.classList.add('hidden');
-            const paymentUrl = (state.settings.razorpayPaymentLink || '').trim();
-
-            if (!isSafeHttpUrl(paymentUrl)) {
-              errBox.textContent =
-                'Admin has not configured a Razorpay ₹2 Payment Link URL yet. Ask Admin to save it in Admin Dashboard → Platform Settings, or use the Manual UPI option below.';
-              errBox.classList.remove('hidden');
-              return;
-            }
+            razorpayBtn.disabled = true;
+            razorpayBtn.textContent = 'Opening Razorpay Checkout...';
 
             try {
-              localStorage.setItem(PENDING_PAYMENT_EMAIL_KEY, tester.email);
-            } catch (_) {}
+              await launchRazorpayStandardCheckout({
+                amountPaise: 200,
+                planName: 'Tester QA Verification (₹2)',
+                description: 'App Testing & QA Verification Service',
+                userDetails: {
+                  name: tester.fullName,
+                  email: tester.email,
+                  whatsapp: tester.whatsapp
+                },
+                onPaid: async (receipt) => {
+                  const now = Date.now();
+                  tester.verifiedPayment = true;
+                  tester.verifiedAt = now;
+                  tester.linkUnlockAt = now + SIX_HOURS_MS;
+                  tester.cycleStartAt = now;
+                  tester.razorpayPaymentId = receipt.razorpay_payment_id;
+                  saveState();
+                  await syncTesterToFirestore(tester);
+                  renderTesterDesk();
+                },
+                onError: (msg) => {
+                  errBox.textContent = msg;
+                  errBox.classList.remove('hidden');
+                  razorpayBtn.disabled = false;
+                  razorpayBtn.textContent = 'Pay ₹2 via Razorpay';
+                },
+                onCancel: () => {
+                  razorpayBtn.disabled = false;
+                  razorpayBtn.textContent = 'Pay ₹2 via Razorpay';
+                }
+              });
+            } catch (err) {
+              errBox.textContent = err?.message || 'Unable to launch Razorpay Checkout.';
+              errBox.classList.remove('hidden');
+              razorpayBtn.disabled = false;
+              razorpayBtn.textContent = 'Pay ₹2 via Razorpay';
+            }
+          });
+        }
 
-            logActivity(tester.fullName, 'Tester', 'Redirected to Razorpay ₹2 Payment Link', tester.email);
-            saveState();
-            window.location.href = paymentUrl;
+        const viewReceiptBtn = document.getElementById('view-tester-receipt-btn');
+        if (viewReceiptBtn) {
+          viewReceiptBtn.addEventListener('click', () => {
+            const existing = (state.payments || []).find(
+              (p) => p.razorpay_payment_id === tester.razorpayPaymentId
+            ) || {
+              razorpay_payment_id: tester.razorpayPaymentId,
+              userName: tester.fullName,
+              userEmail: tester.email,
+              userWhatsapp: tester.whatsapp,
+              planName: 'Tester QA Verification (₹2)',
+              amountPaise: 200,
+              amountInr: 2,
+              currency: 'INR',
+              status: 'paid',
+              keyMode: getActiveRazorpayKeyId().startsWith('rzp_live_') ? 'live' : 'test',
+              createdAt: tester.verifiedAt || Date.now()
+            };
+            openPaymentReceiptModal(existing);
           });
         }
 
@@ -1967,6 +2266,76 @@
               </div>
             </div>
 
+            <!-- Testing & Build Plans (Razorpay Standard Checkout) -->
+            <section class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                <div>
+                  <p class="text-xs font-medium text-blue-700 mb-1">Instant Razorpay Checkout</p>
+                  <h3 class="font-display text-xl font-bold text-slate-950">App Testing &amp; Build Packages</h3>
+                </div>
+                <span class="text-xs text-slate-500">UPI, Cards &amp; NetBanking &middot; Instant Confirmation Receipt</span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="border border-slate-200 rounded-xl p-5 flex flex-col justify-between space-y-4">
+                  <div>
+                    <p class="text-xs font-semibold text-blue-700">Verification Pass</p>
+                    <h4 class="font-display text-lg font-bold text-slate-950 mt-1">QA Verification Service</h4>
+                    <p class="font-mono-tabular text-2xl font-bold text-slate-950 mt-2">₹2 <span class="text-xs font-normal text-slate-500">/ pass</span></p>
+                    <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                      One-time verification pass unlocking private QA &amp; beta testing workspace access.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-rzp-pay-plan="QA Verification Pass"
+                    data-rzp-pay-amount="200"
+                    class="w-full min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Pay ₹2
+                  </button>
+                </div>
+
+                <div class="border border-blue-200 bg-blue-50/30 rounded-xl p-5 flex flex-col justify-between space-y-4">
+                  <div>
+                    <p class="text-xs font-semibold text-blue-700">Popular &middot; Closed Beta</p>
+                    <h4 class="font-display text-lg font-bold text-slate-950 mt-1">Closed Beta Testing Pack</h4>
+                    <p class="font-mono-tabular text-2xl font-bold text-slate-950 mt-2">₹999 <span class="text-xs font-normal text-slate-500">/ 14–30 days</span></p>
+                    <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                      20 verified testers running 15-minute daily sessions with structured review logs for Play Console readiness.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-rzp-pay-plan="Closed Beta Testing Pack (20 Testers)"
+                    data-rzp-pay-amount="99900"
+                    class="w-full min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Pay ₹999
+                  </button>
+                </div>
+
+                <div class="border border-slate-200 rounded-xl p-5 flex flex-col justify-between space-y-4">
+                  <div>
+                    <p class="text-xs font-semibold text-slate-600">Full Engineering</p>
+                    <h4 class="font-display text-lg font-bold text-slate-950 mt-1">App Build &amp; Release Pack</h4>
+                    <p class="font-mono-tabular text-2xl font-bold text-slate-950 mt-2">₹4,999 <span class="text-xs font-normal text-slate-500">/ sprint</span></p>
+                    <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                      Custom mobile/web build kick-off deposit including signed APK/AAB generation and QA instrumentation.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-rzp-pay-plan="App Build & Release Sprint"
+                    data-rzp-pay-amount="499900"
+                    class="w-full min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                  >
+                    Pay ₹4,999
+                  </button>
+                </div>
+              </div>
+            </section>
+
             <!-- Primary Client Request CTA Banner -->
             <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div>
@@ -2037,6 +2406,72 @@
         document
           .getElementById('open-client-request-modal-btn')
           .addEventListener('click', openClientRequestModal);
+
+        document.querySelectorAll('[data-rzp-pay-plan]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const planName = btn.getAttribute('data-rzp-pay-plan');
+            const amountPaise = Number(btn.getAttribute('data-rzp-pay-amount')) || 200;
+            const origText = btn.textContent;
+            const activeTester = getActiveTester();
+            const clientProfile = state.activeClientProfile;
+
+            const userDetails = clientProfile
+              ? {
+                  name: clientProfile.name,
+                  email: clientProfile.email,
+                  whatsapp: clientProfile.whatsapp || ''
+                }
+              : activeTester
+              ? {
+                  name: activeTester.fullName,
+                  email: activeTester.email,
+                  whatsapp: activeTester.whatsapp || ''
+                }
+              : {
+                  name: 'NexaTest Client',
+                  email: '',
+                  whatsapp: ''
+                };
+
+            btn.disabled = true;
+            btn.textContent = 'Opening Checkout...';
+            try {
+              await launchRazorpayStandardCheckout({
+                amountPaise,
+                planName,
+                description: 'App Testing & QA Verification Service',
+                userDetails,
+                onPaid: async (receipt) => {
+                  btn.disabled = false;
+                  btn.textContent = origText;
+                  if (amountPaise === 200 && activeTester && !activeTester.verifiedPayment) {
+                    const now = Date.now();
+                    activeTester.verifiedPayment = true;
+                    activeTester.verifiedAt = now;
+                    activeTester.linkUnlockAt = now + SIX_HOURS_MS;
+                    activeTester.cycleStartAt = now;
+                    activeTester.razorpayPaymentId = receipt.razorpay_payment_id;
+                    saveState();
+                    await syncTesterToFirestore(activeTester);
+                    renderTesterDesk();
+                  }
+                },
+                onError: () => {
+                  btn.disabled = false;
+                  btn.textContent = origText;
+                },
+                onCancel: () => {
+                  btn.disabled = false;
+                  btn.textContent = origText;
+                }
+              });
+            } catch (err) {
+              showToast(err?.message || 'Unable to start Razorpay Checkout.', 'error');
+              btn.disabled = false;
+              btn.textContent = origText;
+            }
+          });
+        });
       }
 
       // ---------- Modal Engine ----------
@@ -2673,7 +3108,7 @@
               </p>
               <ul class="list-disc pl-5 space-y-1.5 text-slate-700">
                 <li><strong>Account Registration:</strong> Instant digital access to the Tester Desk Login Gate upon registration.</li>
-                <li><strong>₹2 Payment Verification:</strong> Once Razorpay redirects back to NexaTest Labs with payment confirmation (<code>?payment=success</code>), your account is automatically marked Verified in Firestore.</li>
+                <li><strong>₹2 Payment Verification:</strong> Once your ₹2 payment succeeds inside the Razorpay Checkout modal, your account is automatically marked Verified in Firestore and a confirmation receipt is generated.</li>
                 <li><strong>Private Testing App Link Unlock:</strong> Testing app links unlock automatically inside your Tester Desk exactly <strong>6 hours</strong> after payment verification is confirmed.</li>
               </ul>
               <p>
@@ -3403,20 +3838,19 @@
                   <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-2">
                     <div>
                       <h2 class="font-display text-lg font-bold text-slate-950">Platform Settings</h2>
-                      <p class="text-xs text-slate-500 mt-0.5">Save Private Testing App Link, Razorpay ₹2 Link &amp; fallback UPI ID to Firestore.</p>
+                      <p class="text-xs text-slate-500 mt-0.5">Switch Razorpay Key ID (Test/Live), Testing App Link &amp; fallback UPI ID.</p>
                     </div>
-                    <span class="text-xs font-semibold ${isSafeHttpUrl(state.settings.razorpayPaymentLink) ? 'text-emerald-700' : 'text-amber-700'} shrink-0">
-                      ${isSafeHttpUrl(state.settings.razorpayPaymentLink) ? 'Razorpay Link: Saved' : 'Razorpay Link: Not Set'}
+                    <span class="text-xs font-semibold ${getActiveRazorpayKeyId().startsWith('rzp_live_') ? 'text-emerald-700' : 'text-blue-700'} shrink-0">
+                      ${getActiveRazorpayKeyId().startsWith('rzp_live_') ? 'Razorpay: Live Mode' : 'Razorpay: Test Mode'}
                     </span>
                   </div>
                   <form id="admin-settings-form" class="space-y-4">
                     <div>
-                      <label for="adm-razorpay-link" class="block text-sm font-medium text-slate-700 mb-1.5">Razorpay ₹2 Payment Link URL</label>
-                      <input id="adm-razorpay-link" type="url" maxlength="500" value="${escapeHtml(state.settings.razorpayPaymentLink || '')}" placeholder="https://rzp.io/l/your-2rs-link" class="font-mono-tabular w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
-                      <div class="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                        <span class="truncate">Set Razorpay Redirect URL to: <span class="font-mono-tabular text-slate-700">${escapeHtml(window.location.origin + window.location.pathname + '?payment=success')}</span></span>
-                        <button type="button" id="copy-rzp-callback-btn" class="text-blue-700 hover:underline font-medium shrink-0 cursor-pointer">Copy</button>
-                      </div>
+                      <label for="adm-razorpay-key" class="block text-sm font-medium text-slate-700 mb-1.5">Razorpay Key ID (Test / Live)</label>
+                      <input id="adm-razorpay-key" type="text" required maxlength="80" value="${escapeHtml(getActiveRazorpayKeyId())}" placeholder="rzp_test_UBaJVLOWPPcmvz or rzp_live_..." class="font-mono-tabular w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                      <p class="mt-1.5 text-[11px] text-slate-500">
+                        Default test key: <span class="font-mono-tabular text-slate-700">rzp_test_UBaJVLOWPPcmvz</span>. Replace with your <span class="font-mono-tabular text-slate-700">rzp_live_...</span> key after KYC finishes.
+                      </p>
                     </div>
                     <div>
                       <label for="adm-app-link" class="block text-sm font-medium text-slate-700 mb-1.5">Private Testing App Link</label>
@@ -3640,6 +4074,56 @@
                   }
                 </section>
               </div>
+
+              <!-- Row 4: Razorpay Payments Ledger -->
+              <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+                  <div>
+                    <h2 class="font-display text-lg font-bold text-slate-950">Razorpay Payments Ledger</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Confirmed Razorpay Checkout receipts synced to Firestore.</p>
+                  </div>
+                  <span class="font-mono-tabular text-xs text-slate-500">${(state.payments || []).length} Paid</span>
+                </div>
+                ${
+                  !(state.payments || []).length
+                    ? `<p class="p-6 text-sm text-slate-500">No Razorpay Checkout payments recorded yet.</p>`
+                    : `<div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                          <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                            <tr>
+                              <th class="px-4 py-3 font-semibold">Payment ID</th>
+                              <th class="px-4 py-3 font-semibold">Customer</th>
+                              <th class="px-4 py-3 font-semibold">Plan / Service</th>
+                              <th class="px-4 py-3 font-semibold text-right">Amount</th>
+                              <th class="px-4 py-3 font-semibold text-right">Receipt</th>
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-slate-100">
+                            ${(state.payments || [])
+                              .map(
+                                (p) => `
+                                <tr class="hover:bg-slate-50">
+                                  <td class="px-4 py-3 font-mono-tabular font-semibold text-slate-900">${escapeHtml(p.razorpay_payment_id)}</td>
+                                  <td class="px-4 py-3">
+                                    <p class="font-medium text-slate-900">${escapeHtml(p.userName)}</p>
+                                    <p class="text-slate-500">${escapeHtml(p.userEmail)}</p>
+                                  </td>
+                                  <td class="px-4 py-3 text-slate-700">${escapeHtml(p.planName)}</td>
+                                  <td class="px-4 py-3 text-right font-mono-tabular font-semibold text-emerald-700">${formatCurrency(p.amountInr)} &middot; PAID</td>
+                                  <td class="px-4 py-3 text-right">
+                                    <button type="button" data-view-payment-receipt="${escapeHtml(p.razorpay_payment_id)}" class="text-blue-700 hover:underline font-medium cursor-pointer">
+                                      View
+                                    </button>
+                                  </td>
+                                </tr>
+                              `
+                              )
+                              .join('')}
+                          </tbody>
+                        </table>
+                      </div>`
+                }
+              </section>
             </div>
           </div>
         `;
@@ -3741,24 +4225,22 @@
           });
         });
 
-        const copyCallbackBtn = document.getElementById('copy-rzp-callback-btn');
-        if (copyCallbackBtn) {
-          copyCallbackBtn.addEventListener('click', () => {
-            copyText(
-              window.location.origin + window.location.pathname + '?payment=success',
-              'Razorpay Redirect URL'
-            );
+        document.querySelectorAll('[data-view-payment-receipt]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const payId = btn.getAttribute('data-view-payment-receipt');
+            const rec = (state.payments || []).find((p) => p.razorpay_payment_id === payId);
+            if (rec) openPaymentReceiptModal(rec);
           });
-        }
+        });
 
         document.getElementById('admin-settings-form').addEventListener('submit', async (e) => {
           e.preventDefault();
-          const razorpayLink = document.getElementById('adm-razorpay-link').value.trim().slice(0, 500);
+          const razorpayKeyId = (document.getElementById('adm-razorpay-key').value.trim() || DEFAULT_RAZORPAY_KEY_ID).slice(0, 80);
           const link = document.getElementById('adm-app-link').value.trim().slice(0, 500);
           const upi = document.getElementById('adm-verify-upi').value.trim().slice(0, 120);
 
-          if (razorpayLink && !isSafeHttpUrl(razorpayLink)) {
-            showToast('Razorpay Payment Link must start with https:// or http://', 'error');
+          if (!/^rzp_(test|live)_[A-Za-z0-9]+$/.test(razorpayKeyId)) {
+            showToast('Razorpay Key ID must start with rzp_test_ or rzp_live_', 'error');
             return;
           }
           if (!isSafeHttpUrl(link)) {
@@ -3766,7 +4248,7 @@
             return;
           }
 
-          state.settings.razorpayPaymentLink = razorpayLink;
+          state.settings.razorpayKeyId = razorpayKeyId;
           state.settings.testingAppLink = link;
           state.settings.verificationUpiId = upi;
 
@@ -3775,7 +4257,7 @@
               await setDoc(doc(db, 'settings', 'platform'), {
                 testingAppLink: link,
                 verificationUpiId: upi,
-                razorpayPaymentLink: razorpayLink,
+                razorpayKeyId,
                 updatedBy: firebaseUser.uid,
                 updatedAt: serverTimestamp()
               });
@@ -3795,7 +4277,7 @@
             firebaseUser?.email || ADMIN_EMAIL,
             'Admin',
             'Updated Platform Settings',
-            'UPI: ' + upi + (razorpayLink ? ' · Razorpay Link Updated' : '')
+            'UPI: ' + upi + ' · Razorpay Key: ' + razorpayKeyId
           );
           saveState();
           renderTesterDesk();
