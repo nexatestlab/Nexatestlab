@@ -892,6 +892,28 @@
         document.getElementById('year-span').textContent = new Date().getFullYear();
         renderAll();
         setInterval(renderAll, 30000);
-    </script>
+    </script><script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyDGXhPdy2aF3ccvS0BY2i_YHV9cRw3sKaM",
+    authDomain: "nexatestlab.firebaseapp.com",
+    projectId: "nexatestlab",
+    storageBucket: "nexatestlab.firebasestorage.app",
+    messagingSenderId: "497892098623",
+    appId: "1:497892098623:web:1517cd965b55d1e6262e8a",
+    measurementId: "G-V33L62J5SX"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
 </body>
 </html>
