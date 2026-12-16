@@ -378,7 +378,7 @@
                   <span class="text-xs font-medium text-slate-500">QA &amp; Daily Reviews</span>
                 </div>
                 <p class="text-sm text-slate-600 mb-6">
-                  Sign in with your registered Email ID and Password to access ₹2 verification, your unlocked testing app link, daily ₹70 reviews, and UPI wallet.
+                  Sign in with your registered Email ID and Password to access ₹2 verification, your unlocked testing app links, daily ₹15/app tests, and UPI wallet (₹5,000 min withdrawal).
                 </p>
 
                 <form id="fs-tester-login-form" class="space-y-4">
@@ -524,6 +524,11 @@
       const ADMIN_EMAIL = 'nexatestlabs@gmail.com';
       const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
       const FIFTEEN_MINS_SEC = 15 * 60;
+      const DAILY_TEST_REWARD = 15;
+      const MISSED_DAY_FINE = 30;
+      const MIN_WITHDRAWAL_BALANCE = 5000;
+      const MIN_DAYS_PER_APP = 20;
+      const UNLOCKED_LINKS_COUNT = 20;
 
       const OperationType = {
         CREATE: 'create',
@@ -677,6 +682,29 @@
           });
         } catch (err) {
           console.warn('Firestore refund ticket sync skipped:', err?.message || err);
+        }
+      }
+
+      async function saveWithdrawalRequestToFirestore(req) {
+        if (!db || !req || !req.id) return;
+        const docId = sanitizeDocId(req.id);
+        try {
+          await setDoc(doc(db, 'withdrawalRequests', docId), {
+            id: req.id,
+            userId: firebaseUser?.uid || req.userId || sanitizeDocId(req.testerEmail || 'guest'),
+            testerId: String(req.testerId || '').slice(0, 128),
+            testerName: String(req.testerName || 'Tester').slice(0, 120),
+            testerEmail: String(req.testerEmail || '').slice(0, 160),
+            upiId: String(req.upiId || '').slice(0, 120),
+            amount: Number(req.amount) || 5000,
+            status: req.status === 'confirmed' ? 'confirmed' : 'pending',
+            requestedAt: Number(req.requestedAt) || Date.now(),
+            confirmedAt: req.confirmedAt || null,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+        } catch (err) {
+          console.warn('Firestore withdrawal request sync skipped:', err?.message || err);
         }
       }
 
@@ -895,6 +923,9 @@
           if (snap.exists()) {
             const data = snap.data();
             if (data.testingAppLink) state.settings.testingAppLink = data.testingAppLink;
+            if (typeof data.testingAppLinksText === 'string') {
+              state.settings.testingAppLinksText = data.testingAppLinksText;
+            }
             if (data.verificationUpiId) state.settings.verificationUpiId = data.verificationUpiId;
             if (data.razorpayKeyId) state.settings.razorpayKeyId = data.razorpayKeyId;
             if (data.contactEmail) state.settings.contactEmail = data.contactEmail;
@@ -926,6 +957,7 @@
               referredByCode: tester.referredByCode || '',
               ownReferCode: tester.ownReferCode || '',
               verifiedPayment: Boolean(tester.verifiedPayment),
+              firstMonthCompleted: Boolean(tester.firstMonthCompleted),
               verifiedAt: tester.verifiedAt || null,
               linkUnlockAt: tester.linkUnlockAt || null,
               cycleStartAt: tester.cycleStartAt || null,
@@ -1166,6 +1198,7 @@
         return {
           settings: {
             testingAppLink: 'https://play.google.com/apps/testing/com.nexatestlabs.beta',
+            testingAppLinksText: '',
             verificationUpiId: 'nexatestlabs@upi',
             razorpayKeyId: DEFAULT_RAZORPAY_KEY_ID,
             contactEmail: 'nexatestlabs@gmail.com',
@@ -1177,11 +1210,12 @@
           payments: [],
           orders: [],
           refundTickets: [],
+          withdrawalRequests: [],
           activeTesterEmail: null,
           activeClientProfile: null,
           savedReferCode: '',
           referCalcFriends: 1,
-          referCalcDaily: 70,
+          referCalcDaily: DAILY_TEST_REWARD,
           clientRequests: [],
           referralNotifications: [],
           helpMessages: [],
@@ -1189,7 +1223,8 @@
           activities: [],
           activeTab: 'tester',
           adminTab: 'overview',
-          selectedAdminChatPeer: ''
+          selectedAdminChatPeer: '',
+          selectedReviewAppSlot: 1
         };
       }
 
@@ -1340,6 +1375,9 @@
           if (settingsSnap.exists()) {
             const data = settingsSnap.data();
             if (data.testingAppLink) state.settings.testingAppLink = data.testingAppLink;
+            if (typeof data.testingAppLinksText === 'string') {
+              state.settings.testingAppLinksText = data.testingAppLinksText;
+            }
             if (data.verificationUpiId) state.settings.verificationUpiId = data.verificationUpiId;
             if (data.razorpayKeyId) state.settings.razorpayKeyId = data.razorpayKeyId;
             if (data.contactEmail) state.settings.contactEmail = data.contactEmail;
@@ -1368,6 +1406,7 @@
                 existing.whatsapp = d.whatsapp || existing.whatsapp;
                 existing.upiId = d.upiId || existing.upiId;
                 existing.ownReferCode = d.ownReferCode || existing.ownReferCode;
+                if (d.firstMonthCompleted) existing.firstMonthCompleted = true;
                 if (d.verifiedPayment) {
                   existing.verifiedPayment = true;
                   existing.verifiedAt = d.verifiedAt || existing.verifiedAt || Date.now();
@@ -1386,6 +1425,7 @@
                   referredByCode: d.referredByCode || '',
                   ownReferCode: d.ownReferCode || '',
                   verifiedPayment: Boolean(d.verifiedPayment),
+                  firstMonthCompleted: Boolean(d.firstMonthCompleted),
                   verifiedAt: d.verifiedAt || null,
                   linkUnlockAt: d.linkUnlockAt || null,
                   cycleStartAt: d.cycleStartAt || null,
@@ -1496,6 +1536,34 @@
           }
         } catch (_) {}
 
+        // 1f. Withdrawal Requests
+        try {
+          const wdSnap = await getDocs(
+            query(collection(db, 'withdrawalRequests'), orderBy('createdAt', 'desc'), limit(100))
+          );
+          if (!wdSnap.empty) {
+            const remoteWds = wdSnap.docs.map((wd) => {
+              const d = wd.data();
+              return {
+                id: d.id || wd.id,
+                userId: d.userId || '',
+                testerId: d.testerId || '',
+                testerName: d.testerName || 'Tester',
+                testerEmail: d.testerEmail || '',
+                upiId: d.upiId || '',
+                amount: Number(d.amount) || 5000,
+                status: d.status === 'confirmed' ? 'confirmed' : 'pending',
+                requestedAt: Number(d.requestedAt) || (d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()),
+                confirmedAt: d.confirmedAt || null
+              };
+            });
+            const localOnlyWds = (state.withdrawalRequests || []).filter(
+              (lw) => !remoteWds.some((rw) => rw.id === lw.id)
+            );
+            state.withdrawalRequests = remoteWds.concat(localOnlyWds);
+          }
+        } catch (_) {}
+
         // 2. Client Requests
         try {
           const reqSnap = await getDocs(
@@ -1597,16 +1665,115 @@
         renderAppClientView();
       }
 
-      // ---------- Wallet & Timer Computations ----------
+      // ---------- Wallet, App Unlock & Timer Computations ----------
+      function getAllAppTestingLinks() {
+        const base = (state.settings.testingAppLink || 'https://play.google.com/apps/testing/com.nexatestlabs.beta').trim();
+        const customLines = String(state.settings.testingAppLinksText || '')
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => isSafeHttpUrl(line));
+
+        const list = [];
+        for (let i = 1; i <= UNLOCKED_LINKS_COUNT; i += 1) {
+          let url = '';
+          if (i === 1) {
+            url = isSafeHttpUrl(base) ? base : (customLines[0] || base);
+          } else if (customLines[i - 1]) {
+            url = customLines[i - 1];
+          } else if (customLines[i - 2] && customLines[0] !== base) {
+            url = customLines[i - 2];
+          } else {
+            const sep = base.includes('?') ? '&' : '?';
+            url = `${base}${sep}track=${String(i).padStart(2, '0')}`;
+          }
+          list.push({
+            slot: i,
+            label: i === 1 ? 'App #01 (Month 1 Primary)' : `App #${String(i).padStart(2, '0')}`,
+            url
+          });
+        }
+        return list;
+      }
+
+      function getTesterAppProgress(tester) {
+        const now = Date.now();
+        const cycleStart = tester?.cycleStartAt || tester?.createdAt || now;
+        const elapsedDays = Math.floor((now - cycleStart) / (24 * 60 * 60 * 1000));
+        const daysRemaining = Math.max(0, 30 - elapsedDays);
+        const reviews = tester?.reviews || [];
+        const countsByApp = {};
+        reviews.forEach((r) => {
+          const slot = Number(r.appSlot) || 1;
+          countsByApp[slot] = (countsByApp[slot] || 0) + 1;
+        });
+        const month1Days = countsByApp[1] || 0;
+        const firstMonthCompleted =
+          Boolean(tester?.firstMonthCompleted) || (elapsedDays >= 30 && month1Days >= MIN_DAYS_PER_APP);
+
+        return {
+          elapsedDays,
+          daysRemaining,
+          month1Days,
+          countsByApp,
+          firstMonthCompleted
+        };
+      }
+
+      function getAllWithdrawalRequests() {
+        const reqMap = new Map();
+        (state.withdrawalRequests || []).forEach((w) => {
+          if (w && w.id) reqMap.set(w.id, w);
+        });
+        // Include any withdrawal records stored only in tester.withdrawals
+        (state.testers || []).forEach((t) => {
+          (t.withdrawals || []).forEach((w) => {
+            if (w && w.id && !reqMap.has(w.id)) {
+              const isConfirmed =
+                w.status === 'confirmed' ||
+                String(w.status || '').toLowerCase().includes('confirmed') ||
+                String(w.status || '').toLowerCase().includes('paid');
+              reqMap.set(w.id, {
+                id: w.id,
+                userId: sanitizeDocId(t.email || 'tester'),
+                testerId: t.id,
+                testerName: t.fullName,
+                testerEmail: t.email,
+                upiId: w.upiId || t.upiId,
+                amount: Number(w.amount) || 0,
+                status: isConfirmed ? 'confirmed' : 'pending',
+                requestedAt: Number(w.requestedAt) || Date.now(),
+                confirmedAt: w.confirmedAt || null
+              });
+            }
+          });
+        });
+        return Array.from(reqMap.values()).sort(
+          (a, b) => (Number(b.requestedAt) || 0) - (Number(a.requestedAt) || 0)
+        );
+      }
+
+      function getPendingWithdrawalRequestsCount() {
+        return getAllWithdrawalRequests().filter((w) => w.status === 'pending').length;
+      }
+
+      function maskUpiId(upi) {
+        if (!upi || typeof upi !== 'string') return 'Hidden';
+        const parts = upi.split('@');
+        if (parts.length !== 2) return '••••••';
+        const head = parts[0];
+        const maskedHead = head.length <= 2 ? '**' : head.slice(0, 2) + '••••';
+        return maskedHead + '@' + parts[1];
+      }
+
       function computeWallet(tester) {
         const reviews = tester.reviews || [];
         const missedDays = tester.missedDays || [];
         const withdrawals = tester.withdrawals || [];
         const creditedReviews = reviews.filter((r) => r.credited);
         const pendingReviews = reviews.filter((r) => !r.credited);
-        const creditedTotal = creditedReviews.reduce((sum, r) => sum + (Number(r.amount) || 70), 0);
-        const pendingTotal = pendingReviews.reduce((sum, r) => sum + (Number(r.amount) || 70), 0);
-        const finesTotal = missedDays.reduce((sum, m) => sum + (Number(m.fine) || 10), 0);
+        const creditedTotal = creditedReviews.reduce((sum, r) => sum + (Number(r.amount) || DAILY_TEST_REWARD), 0);
+        const pendingTotal = pendingReviews.reduce((sum, r) => sum + (Number(r.amount) || DAILY_TEST_REWARD), 0);
+        const finesTotal = missedDays.reduce((sum, m) => sum + (Number(m.fine) || MISSED_DAY_FINE), 0);
         const withdrawnTotal = withdrawals.reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
         const netBalance = creditedTotal - finesTotal - withdrawnTotal;
         const nextPending = pendingReviews.length
@@ -1633,10 +1800,11 @@
             if (!rev.credited && now >= rev.creditAt) {
               rev.credited = true;
               changed = true;
+              const amt = Number(rev.amount) || DAILY_TEST_REWARD;
               logActivity(
                 tester.fullName,
                 'Tester',
-                '₹70 Review Credited',
+                '₹' + amt + ' App Test Credited',
                 '6-hour verification window completed for ' + tester.email
               );
             }
@@ -1704,6 +1872,14 @@
             'App Client · ' + state.activeClientProfile.name + ' (' + state.activeClientProfile.email + ')';
         } else {
           el.textContent = 'App Build, QA & Beta Testing Platform';
+        }
+
+        const adminBtn = document.getElementById('nav-admin-btn');
+        if (adminBtn) {
+          const pendingWdCount = getPendingWithdrawalRequestsCount();
+          adminBtn.innerHTML = pendingWdCount > 0
+            ? `Admin <span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono-tabular font-bold rounded bg-red-600 text-white" title="${pendingWdCount} pending withdrawal alert${pendingWdCount === 1 ? '' : 's'}">${pendingWdCount}</span>`
+            : 'Admin';
         }
       }
 
@@ -1797,7 +1973,7 @@
 
                   <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <p class="text-xs text-slate-500">
-                      Cycle terms: 30 days (1 month) &middot; 1 app during Months 1–3 &middot; 15-min daily testing.
+                      Earn ₹${DAILY_TEST_REWARD}/day per app (~15 min, min ${MIN_DAYS_PER_APP} days) &middot; 20 app links unlock after Month 1 &middot; Min ₹${MIN_WITHDRAWAL_BALANCE.toLocaleString('en-IN')} withdrawal (24h payout).
                     </p>
                     <button type="submit" class="min-h-[44px] px-6 py-2.5 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer">
                       Register Tester Account
@@ -1849,20 +2025,20 @@
 
                 <div class="mt-6 pt-5 border-t border-slate-100 space-y-2 text-xs text-slate-600">
                   <div class="flex justify-between gap-2">
-                    <span>₹2 UPI Verification</span>
-                    <span class="font-mono-tabular font-medium text-slate-900">6-hour link unlock</span>
+                    <span>Month 1 Completion Bonus</span>
+                    <span class="font-mono-tabular font-medium text-blue-700">Unlocks 20 app links</span>
                   </div>
                   <div class="flex justify-between gap-2">
-                    <span>Daily Review Credit</span>
-                    <span class="font-mono-tabular font-medium text-emerald-700">+₹70 after 6 hours</span>
+                    <span>App Test Reward (~15 min)</span>
+                    <span class="font-mono-tabular font-medium text-emerald-700">+₹${DAILY_TEST_REWARD}/day per app (min ${MIN_DAYS_PER_APP}d)</span>
                   </div>
                   <div class="flex justify-between gap-2">
-                    <span>Missed Day Fine</span>
-                    <span class="font-mono-tabular font-medium text-red-700">-₹10 per missed day</span>
+                    <span>Missed Day Deduction</span>
+                    <span class="font-mono-tabular font-medium text-red-700">-₹${MISSED_DAY_FINE} per missed day</span>
                   </div>
                   <div class="flex justify-between gap-2">
                     <span>UPI Withdrawal</span>
-                    <span class="font-mono-tabular font-medium text-slate-900">Unlocks at 30 days (12h credit)</span>
+                    <span class="font-mono-tabular font-medium text-slate-900">Min ₹${MIN_WITHDRAWAL_BALANCE.toLocaleString('en-IN')} &middot; 24h payout</span>
                   </div>
                 </div>
               </div>
@@ -1876,12 +2052,18 @@
         // Logged-in Tester Workspace
         const now = Date.now();
         const wallet = computeWallet(tester);
+        const progress = getTesterAppProgress(tester);
         const linkUnlocked = Boolean(tester.verifiedPayment && tester.linkUnlockAt && now >= tester.linkUnlockAt);
         const linkPending = Boolean(tester.verifiedPayment && tester.linkUnlockAt && now < tester.linkUnlockAt);
-        const cycleStart = tester.cycleStartAt || tester.createdAt;
-        const elapsedDays = Math.floor((now - cycleStart) / (24 * 60 * 60 * 1000));
-        const daysRemaining = Math.max(0, 30 - elapsedDays);
-        const withdrawalUnlocked = elapsedDays >= 30 && wallet.netBalance > 0;
+        const elapsedDays = progress.elapsedDays;
+        const withdrawalUnlocked = wallet.netBalance >= MIN_WITHDRAWAL_BALANCE;
+        const amountNeeded = Math.max(0, MIN_WITHDRAWAL_BALANCE - wallet.netBalance);
+        const allAppLinks = getAllAppTestingLinks();
+        const availableAppLinks = progress.firstMonthCompleted ? allAppLinks : allAppLinks.slice(0, 1);
+        const selectedSlot = progress.firstMonthCompleted
+          ? Math.min(UNLOCKED_LINKS_COUNT, Math.max(1, Number(state.selectedReviewAppSlot) || 1))
+          : 1;
+        const testerPendingWithdrawals = (tester.withdrawals || []).filter((w) => w.status === 'pending').length;
 
         container.innerHTML = `
           <div class="space-y-8">
@@ -1891,11 +2073,11 @@
                 <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-1">
                   <span>Tester Workspace</span>
                   <span aria-hidden="true">&middot;</span>
-                  <span>Valid 30 days (1 month)</span>
+                  <span>~15 min/app</span>
                   <span aria-hidden="true">&middot;</span>
-                  <span>1 app during Months 1–3</span>
+                  <span>₹${DAILY_TEST_REWARD}/day per app (min ${MIN_DAYS_PER_APP} days)</span>
                   <span aria-hidden="true">&middot;</span>
-                  <span>15-min daily testing</span>
+                  <span class="${progress.firstMonthCompleted ? 'text-emerald-700 font-semibold' : ''}">${progress.firstMonthCompleted ? '20 App Links Unlocked' : 'Month 1: 1 App -> Unlocks 20 Links'}</span>
                 </div>
                 <h2 class="font-display text-xl font-bold text-slate-950">${escapeHtml(tester.fullName)}</h2>
                 <p class="text-sm text-slate-600">${escapeHtml(tester.email)} &middot; UPI: <span class="font-mono-tabular">${escapeHtml(tester.upiId)}</span></p>
@@ -1910,23 +2092,29 @@
               <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h3 class="font-display text-lg font-bold text-slate-950">Tester Wallet</h3>
-                  <p class="text-xs text-slate-500 mt-0.5">Live balance across credited reviews, pending 6-hour holds, and missed-day fines.</p>
+                  <p class="text-xs text-slate-500 mt-0.5">₹${DAILY_TEST_REWARD}/day per app (~15 min, min ${MIN_DAYS_PER_APP} days/app) &middot; ₹${MISSED_DAY_FINE} missed-day deduction &middot; Withdraw enabled at ₹${MIN_WITHDRAWAL_BALANCE.toLocaleString('en-IN')}.</p>
                 </div>
                 <div class="text-xs font-medium text-slate-600">
-                  30-Day Withdrawal Cycle: <span class="font-mono-tabular font-semibold text-slate-900">Day ${Math.min(30, elapsedDays)} of 30</span>
+                  Month 1 Progress: <span class="font-mono-tabular font-semibold text-slate-900">Day ${Math.min(30, elapsedDays)}/30</span> &middot; <span class="font-mono-tabular font-semibold ${progress.month1Days >= MIN_DAYS_PER_APP ? 'text-emerald-700' : 'text-slate-900'}">${progress.month1Days}/${MIN_DAYS_PER_APP} app days</span>
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
                 <div class="p-6">
-                  <p class="text-xs font-medium text-slate-500">Net Balance</p>
+                  <p class="text-xs font-medium text-slate-500">Wallet Balance</p>
                   <p class="font-mono-tabular text-2xl sm:text-3xl font-bold text-slate-950 mt-2">${formatCurrency(wallet.netBalance)}</p>
-                  <p class="text-xs text-slate-500 mt-1">${wallet.withdrawnTotal > 0 ? 'Withdrawn: ' + formatCurrency(wallet.withdrawnTotal) : 'Available after 30-day cycle'}</p>
+                  <p class="text-xs text-slate-500 mt-1">${
+                    wallet.withdrawnTotal > 0
+                      ? 'Withdrawn: ' + formatCurrency(wallet.withdrawnTotal)
+                      : withdrawalUnlocked
+                      ? 'Eligible for ₹5,000+ withdrawal'
+                      : 'Need ' + formatCurrency(amountNeeded) + ' more to withdraw'
+                  }</p>
                 </div>
                 <div class="p-6">
-                  <p class="text-xs font-medium text-slate-500">Credited Reviews</p>
+                  <p class="text-xs font-medium text-slate-500">Credited App Tests</p>
                   <p class="font-mono-tabular text-2xl sm:text-3xl font-bold text-emerald-700 mt-2">${formatCurrency(wallet.creditedTotal)}</p>
-                  <p class="text-xs text-slate-500 mt-1">${wallet.creditedCount} review${wallet.creditedCount === 1 ? '' : 's'} at ₹70 each</p>
+                  <p class="text-xs text-slate-500 mt-1">${wallet.creditedCount} test${wallet.creditedCount === 1 ? '' : 's'} at ₹${DAILY_TEST_REWARD}/day per app</p>
                 </div>
                 <div class="p-6">
                   <p class="text-xs font-medium text-slate-500">Pending 6-Hour Credits</p>
@@ -1935,20 +2123,25 @@
                     ${
                       wallet.nextPending
                         ? `${wallet.pendingCount} pending &middot; Next in <span class="font-mono-tabular font-semibold text-slate-800" data-countdown-target="${wallet.nextPending.creditAt}">${formatDuration(wallet.nextPending.creditAt - now)}</span>`
-                        : '0 reviews awaiting 6h credit'
+                        : '0 tests awaiting 6h credit'
                     }
                   </p>
                 </div>
                 <div class="p-6">
-                  <p class="text-xs font-medium text-slate-500">Missed-Day Fines</p>
+                  <p class="text-xs font-medium text-slate-500">Missed-Day Deductions</p>
                   <p class="font-mono-tabular text-2xl sm:text-3xl font-bold text-red-700 mt-2">-${formatCurrency(wallet.finesTotal)}</p>
-                  <p class="text-xs text-slate-500 mt-1">${wallet.missedCount} missed day${wallet.missedCount === 1 ? '' : 's'} at ₹10 each</p>
+                  <p class="text-xs text-slate-500 mt-1">${wallet.missedCount} missed day${wallet.missedCount === 1 ? '' : 's'} at ₹${MISSED_DAY_FINE} each</p>
                 </div>
               </div>
 
               <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="text-xs text-slate-600">
-                  <span class="font-semibold text-slate-800">Bank Credit Note:</span> UPI withdrawals unlock after 30 days and are credited to your bank account within <strong>12 hours</strong>.
+                <div class="text-xs text-slate-600 space-y-0.5">
+                  <p><span class="font-semibold text-slate-800">Withdrawal &amp; 24-Hour Payout Rule:</span> The Withdraw button enables once your wallet balance reaches at least <strong>₹5,000</strong>. Payouts are completed within <strong>24 hours</strong> of withdrawal request.</p>
+                  ${
+                    testerPendingWithdrawals > 0
+                      ? `<p class="text-amber-700 font-medium">${testerPendingWithdrawals} withdrawal request${testerPendingWithdrawals === 1 ? '' : 's'} awaiting Admin confirmation (UPI ID stays hidden until Admin clicks Confirm).</p>`
+                      : ''
+                  }
                 </div>
                 <button
                   type="button"
@@ -1961,23 +2154,46 @@
                   }"
                 >
                   ${
-                    elapsedDays < 30
-                      ? `Withdraw via UPI (Unlocks in ${daysRemaining}d)`
-                      : wallet.netBalance <= 0
-                      ? 'Withdraw via UPI (No Balance)'
-                      : `Withdraw ${formatCurrency(wallet.netBalance)} via UPI`
+                    withdrawalUnlocked
+                      ? `Withdraw ${formatCurrency(wallet.netBalance)}`
+                      : `Withdraw (Min ₹5,000 · ${formatCurrency(amountNeeded)} left)`
                   }
                 </button>
               </div>
             </section>
 
-            <!-- Two-Column Workspace: ₹2 Verification / Testing Link + Daily Review Box -->
+            <!-- Testing Rules Quick Strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
+                <p class="text-xs font-semibold text-blue-700">Month 1 -> 20 App Links</p>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Complete 1st month testing on your initial app (min ${MIN_DAYS_PER_APP} days) to unlock access to <strong>20 app testing links</strong>.</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
+                <p class="text-xs font-semibold text-emerald-700">₹${DAILY_TEST_REWARD}/Day Per App (~15 Min)</p>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Each app test takes ~15 minutes, earns <strong>₹${DAILY_TEST_REWARD}/day per app</strong>, and requires at least <strong>${MIN_DAYS_PER_APP} days</strong> per app.</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
+                <p class="text-xs font-semibold text-red-700">₹${MISSED_DAY_FINE} Missed-Day Deduction</p>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Each missed testing day automatically deducts <strong>₹${MISSED_DAY_FINE}</strong> from your tester wallet balance.</p>
+              </div>
+              <div class="bg-white border border-slate-200 rounded-xl p-4">
+                <p class="text-xs font-semibold text-slate-900">Min ₹5,000 &middot; 24h Payout</p>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">Withdraw opens at <strong>₹5,000</strong>. Admin receives an alert and reveals/highlights your UPI ID only upon clicking Confirm.</p>
+              </div>
+            </div>
+
+            <!-- Two-Column Workspace: ₹2 Verification / Testing Links + Daily Review Box -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <!-- Left: ₹2 Verification & Testing App Link -->
+              <!-- Left: ₹2 Verification & Testing App Links -->
               <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-6">
-                <div class="pb-4 border-b border-slate-100">
-                  <p class="text-xs font-medium text-blue-700 mb-1">App Verification &amp; Access</p>
-                  <h3 class="font-display text-lg font-bold text-slate-950">₹2 Verification &amp; Testing App</h3>
+                <div class="pb-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="text-xs font-medium text-blue-700 mb-1">App Verification &amp; Access</p>
+                    <h3 class="font-display text-lg font-bold text-slate-950">₹2 Verification &amp; App Testing Links</h3>
+                  </div>
+                  <span class="font-mono-tabular text-xs font-semibold px-2 py-1 rounded ${progress.firstMonthCompleted ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-700'}">
+                    ${progress.firstMonthCompleted ? '20 / 20 Links' : '1 / 20 Links'}
+                  </span>
                 </div>
 
                 ${
@@ -2027,7 +2243,7 @@
                             ${formatDuration(tester.linkUnlockAt - now)}
                           </p>
                           <p class="text-xs text-slate-600 mt-2">
-                            Your private Testing App Link will unlock automatically when the 6-hour timer reaches 00:00:00.
+                            Your Month 1 Testing App Link will unlock automatically when the 6-hour timer reaches 00:00:00. After completing 1st month testing, all 20 app links unlock.
                           </p>
                         </div>
                         <div class="text-xs text-slate-500 space-y-1">
@@ -2038,14 +2254,14 @@
                           }
                           <p>Confirmed at: ${formatDateTime(tester.verifiedAt)}</p>
                           <p>Unlock scheduled: ${formatDateTime(tester.linkUnlockAt)}</p>
-                          <p>Pass validity: 30 days (1 month) &middot; 1 app during Months 1–3</p>
+                          <p>Month 1 milestone: 30 days &amp; min ${MIN_DAYS_PER_APP} app test days -> unlocks 20 app links</p>
                         </div>
                       </div>
                     `
                     : `
                       <div class="space-y-4">
                         <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200">
-                          <p class="text-xs font-semibold text-emerald-800">Status: Testing App Link Unlocked</p>
+                          <p class="text-xs font-semibold text-emerald-800">Month 1 Primary App Link Unlocked</p>
                           <p class="text-sm text-slate-700 mt-1.5 break-all font-mono-tabular">${escapeHtml(state.settings.testingAppLink)}</p>
                           <div class="mt-3 flex flex-wrap gap-2">
                             <a href="${escapeHtml(isSafeHttpUrl(state.settings.testingAppLink) ? state.settings.testingAppLink : '#')}" target="_blank" rel="noopener noreferrer" class="min-h-[40px] px-4 py-2 inline-flex items-center text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap">
@@ -2062,13 +2278,60 @@
                           </div>
                         </div>
 
+                        <!-- 20 App Links Unlock Status / List -->
+                        ${
+                          progress.firstMonthCompleted
+                            ? `
+                              <div class="p-4 rounded-lg bg-blue-50 border border-blue-200 space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                  <p class="text-xs font-semibold text-blue-900">Month 1 Completed &middot; 20 App Links Unlocked</p>
+                                  <span class="font-mono-tabular text-[11px] font-semibold text-blue-800">₹${DAILY_TEST_REWARD}/day each</span>
+                                </div>
+                                <p class="text-xs text-blue-800">Test each app ~15 minutes/day for at least ${MIN_DAYS_PER_APP} days. Pick any app below to open or log today's review.</p>
+                                <div class="max-h-72 overflow-y-auto space-y-2 pr-1">
+                                  ${allAppLinks
+                                    .map((app) => {
+                                      const doneDays = progress.countsByApp[app.slot] || 0;
+                                      const safeUrl = isSafeHttpUrl(app.url) ? app.url : '#';
+                                      return `
+                                        <div class="p-2.5 bg-white border border-blue-100 rounded-lg flex flex-col gap-1.5">
+                                          <div class="flex items-center justify-between gap-2">
+                                            <span class="text-xs font-semibold text-slate-900">${escapeHtml(app.label)}</span>
+                                            <span class="font-mono-tabular text-[11px] font-semibold ${doneDays >= MIN_DAYS_PER_APP ? 'text-emerald-700' : 'text-slate-600'}">${doneDays}/${MIN_DAYS_PER_APP} days</span>
+                                          </div>
+                                          <p class="font-mono-tabular text-[11px] text-slate-500 truncate">${escapeHtml(app.url)}</p>
+                                          <div class="flex flex-wrap gap-1.5">
+                                            <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 text-[11px] font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded">Open App</a>
+                                            <button type="button" data-copy-slot-link="${escapeHtml(app.url)}" class="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer">Copy</button>
+                                            <button type="button" data-select-app-slot="${app.slot}" class="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded cursor-pointer">Log Test</button>
+                                          </div>
+                                        </div>
+                                      `;
+                                    })
+                                    .join('')}
+                                </div>
+                              </div>
+                            `
+                            : `
+                              <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                  <p class="text-xs font-semibold text-slate-800">20 App Testing Links (Locked until Month 1 Complete)</p>
+                                  <span class="font-mono-tabular text-xs font-semibold text-slate-700">${Math.min(30, elapsedDays)}/30d</span>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                  Complete your 1st month testing on App #01 (${progress.month1Days}/${MIN_DAYS_PER_APP} test days logged &amp; 30-day cycle) to unlock access to all <strong>20 app testing links</strong>.
+                                </p>
+                              </div>
+                            `
+                        }
+
                         <!-- 15-Minute Daily Testing Session Timer -->
                         <div class="pt-4 border-t border-slate-100">
                           <div class="flex items-center justify-between gap-2 mb-2">
                             <span class="text-sm font-semibold text-slate-900">15-Minute Daily Testing Timer</span>
                             <span id="daily-15m-display" class="font-mono-tabular text-lg font-bold text-blue-700">${formatMinutesSeconds(dailySessionSeconds)}</span>
                           </div>
-                          <p class="text-xs text-slate-500 mb-3">Keep the app open for 15 minutes daily before submitting your ₹70 review.</p>
+                          <p class="text-xs text-slate-500 mb-3">Each app test takes ~15 minutes daily before submitting your ₹${DAILY_TEST_REWARD} daily review (min ${MIN_DAYS_PER_APP} days per app).</p>
                           <div class="flex items-center gap-2">
                             <button type="button" id="daily-15m-toggle" class="min-h-[38px] px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
                               ${dailySessionRunning ? 'Pause Timer' : 'Start 15-Min Session'}
@@ -2090,14 +2353,21 @@
                     <p class="text-xs font-medium text-blue-700 mb-1">Daily QA Feedback</p>
                     <h3 class="font-display text-lg font-bold text-slate-950">Daily Review Box</h3>
                   </div>
-                  <span class="text-xs text-slate-500">₹70 credited after 6h &middot; ₹10 fine per missed day</span>
+                  <span class="text-xs text-slate-500">₹${DAILY_TEST_REWARD}/day per app after 6h &middot; ₹${MISSED_DAY_FINE} fine per missed day</span>
                 </div>
 
                 <form id="daily-review-form" class="space-y-4">
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="sm:col-span-2">
-                      <label for="review-notes" class="block text-sm font-medium text-slate-700 mb-1.5">Daily App Testing Review</label>
-                      <textarea id="review-notes" rows="3" required maxlength="1500" placeholder="Describe screens tested, performance, UI bugs, or crash observations during your 15-minute session..." class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"></textarea>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="review-app-slot" class="block text-sm font-medium text-slate-700 mb-1.5">App Being Tested</label>
+                      <select id="review-app-slot" class="w-full min-h-[42px] px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700">
+                        ${availableAppLinks
+                          .map((app) => {
+                            const doneDays = progress.countsByApp[app.slot] || 0;
+                            return `<option value="${app.slot}" ${app.slot === selectedSlot ? 'selected' : ''}>${escapeHtml(app.label)} (${doneDays}/${MIN_DAYS_PER_APP}d)</option>`;
+                          })
+                          .join('')}
+                      </select>
                     </div>
                     <div>
                       <label for="review-rating" class="block text-sm font-medium text-slate-700 mb-1.5">Build Stability</label>
@@ -2111,19 +2381,24 @@
                     </div>
                   </div>
 
+                  <div>
+                    <label for="review-notes" class="block text-sm font-medium text-slate-700 mb-1.5">Daily App Testing Review (~15 min session)</label>
+                    <textarea id="review-notes" rows="3" required maxlength="1500" placeholder="Describe screens tested, performance, UI bugs, or crash observations during your 15-minute session..." class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"></textarea>
+                  </div>
+
                   <div class="flex flex-wrap items-center justify-between gap-3">
                     <button type="submit" class="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
-                      Submit Daily Review (+₹70 in 6h)
+                      Submit Daily Review (+₹${DAILY_TEST_REWARD} in 6h)
                     </button>
                     <button type="button" id="log-missed-day-btn" class="min-h-[42px] px-4 py-2 text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer">
-                      Log Missed Day (-₹10 Fine)
+                      Log Missed Day (-₹${MISSED_DAY_FINE} Fine)
                     </button>
                   </div>
                 </form>
 
                 <!-- Review & Fine History -->
                 <div class="pt-4 border-t border-slate-200">
-                  <h4 class="text-sm font-semibold text-slate-900 mb-3">Recent Reviews &amp; Fines</h4>
+                  <h4 class="text-sm font-semibold text-slate-900 mb-3">Recent Reviews, Fines &amp; Withdrawals</h4>
                   ${renderTesterLedgerHtml(tester, now)}
                 </div>
               </div>
@@ -2144,7 +2419,7 @@
         items.sort((a, b) => b.ts - a.ts);
 
         if (!items.length) {
-          return `<p class="text-sm text-slate-500 py-4">No reviews or missed days logged yet. Submit your first daily review above to start a 6-hour ₹70 credit timer.</p>`;
+          return `<p class="text-sm text-slate-500 py-4">No reviews or missed days logged yet. Submit your first daily review above to start a 6-hour ₹${DAILY_TEST_REWARD} credit timer.</p>`;
         }
 
         return `<div class="divide-y divide-slate-100 max-h-72 overflow-y-auto pr-1">
@@ -2152,14 +2427,16 @@
             .map((entry) => {
               if (entry.kind === 'review') {
                 const r = entry.data;
+                const amt = Number(r.amount) || DAILY_TEST_REWARD;
+                const slotLabel = r.appSlot ? 'App #' + String(r.appSlot).padStart(2, '0') + ' · ' : '';
                 const statusLabel = r.credited
-                  ? `<span class="text-xs font-semibold text-emerald-700">Credited +₹70</span>`
-                  : `<span class="text-xs font-semibold text-amber-700">Pending +₹70 in <span class="font-mono-tabular" data-countdown-target="${r.creditAt}">${formatDuration(r.creditAt - now)}</span></span>`;
+                  ? `<span class="text-xs font-semibold text-emerald-700">Credited +₹${amt}</span>`
+                  : `<span class="text-xs font-semibold text-amber-700">Pending +₹${amt} in <span class="font-mono-tabular" data-countdown-target="${r.creditAt}">${formatDuration(r.creditAt - now)}</span></span>`;
                 return `
                   <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div class="min-w-0">
                       <p class="text-sm text-slate-900">${escapeHtml(r.text)}</p>
-                      <p class="text-xs text-slate-500 mt-0.5">Rating ${escapeHtml(r.rating)}/5 &middot; ${formatDateTime(r.createdAt)}</p>
+                      <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(slotLabel)}Rating ${escapeHtml(r.rating)}/5 &middot; ${formatDateTime(r.createdAt)}</p>
                     </div>
                     <div class="shrink-0">${statusLabel}</div>
                   </div>
@@ -2167,22 +2444,39 @@
               }
               if (entry.kind === 'fine') {
                 const m = entry.data;
+                const fineAmt = Number(m.fine) || MISSED_DAY_FINE;
                 return `
                   <div class="py-3 flex items-center justify-between gap-3">
                     <div>
                       <p class="text-sm font-medium text-slate-900">Missed Testing Day Logged</p>
                       <p class="text-xs text-slate-500 mt-0.5">${formatDateTime(m.createdAt)}</p>
                     </div>
-                    <span class="font-mono-tabular text-xs font-semibold text-red-700 shrink-0">-₹10 Fine</span>
+                    <span class="font-mono-tabular text-xs font-semibold text-red-700 shrink-0">-₹${fineAmt} Fine</span>
                   </div>
                 `;
               }
               const w = entry.data;
+              const isConfirmed =
+                w.status === 'confirmed' ||
+                String(w.status || '').toLowerCase().includes('confirmed') ||
+                String(w.status || '').toLowerCase().includes('paid');
               return `
                 <div class="py-3 flex items-center justify-between gap-3">
                   <div>
-                    <p class="text-sm font-medium text-slate-900">UPI Withdrawal to ${escapeHtml(w.upiId)}</p>
-                    <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(w.status)} &middot; ${formatDateTime(w.requestedAt)}</p>
+                    <p class="text-sm font-medium text-slate-900">
+                      UPI Withdrawal ${
+                        isConfirmed
+                          ? `to <span class="font-mono-tabular font-semibold text-emerald-800">${escapeHtml(w.upiId)}</span>`
+                          : `(UPI hidden until Admin confirms)`
+                      }
+                    </p>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                      ${
+                        isConfirmed
+                          ? '<span class="font-semibold text-emerald-700">Confirmed / Paid</span>'
+                          : '<span class="font-semibold text-amber-700">Pending Admin Confirmation &middot; Payout within 24h</span>'
+                      } &middot; ${formatDateTime(w.requestedAt)}
+                    </p>
                   </div>
                   <span class="font-mono-tabular text-xs font-semibold text-slate-900 shrink-0">-${formatCurrency(w.amount)}</span>
                 </div>
@@ -2429,6 +2723,22 @@
           );
         }
 
+        document.querySelectorAll('[data-copy-slot-link]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            copyText(btn.getAttribute('data-copy-slot-link'), 'App Testing Link');
+          });
+        });
+
+        document.querySelectorAll('[data-select-app-slot]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedReviewAppSlot = Math.max(1, Number(btn.getAttribute('data-select-app-slot')) || 1);
+            saveState();
+            renderTesterDesk();
+            const sel = document.getElementById('review-app-slot');
+            if (sel) sel.focus();
+          });
+        });
+
         bindBillingHistoryEvents();
 
         const toggle15Btn = document.getElementById('daily-15m-toggle');
@@ -2455,27 +2765,31 @@
             e.preventDefault();
             const text = document.getElementById('review-notes').value.trim().slice(0, 1500);
             const rating = document.getElementById('review-rating').value;
+            const slotEl = document.getElementById('review-app-slot');
+            const appSlot = slotEl ? Math.max(1, Number(slotEl.value) || 1) : 1;
             if (!text) return;
 
             const now = Date.now();
             tester.reviews.push({
               id: uid('rev'),
+              appSlot,
               text,
               rating,
               createdAt: now,
               creditAt: now + SIX_HOURS_MS,
               credited: false,
-              amount: 70
+              amount: DAILY_TEST_REWARD
             });
+            state.selectedReviewAppSlot = appSlot;
             logActivity(
               tester.fullName,
               'Tester',
-              'Daily Review Submitted',
-              '₹70 credit scheduled in 6 hours (' + rating + '/5)'
+              'Daily App Test Submitted (App #' + String(appSlot).padStart(2, '0') + ')',
+              '₹' + DAILY_TEST_REWARD + ' credit scheduled in 6 hours (' + rating + '/5)'
             );
             saveState();
             renderTesterDesk();
-            showToast('Daily review submitted! ₹70 will credit in 6 hours.');
+            showToast('Daily app test submitted! ₹' + DAILY_TEST_REWARD + ' will credit in 6 hours.');
           });
         }
 
@@ -2486,41 +2800,68 @@
               id: uid('miss'),
               note: 'Missed daily 15-min testing requirement',
               createdAt: Date.now(),
-              fine: 10
+              fine: MISSED_DAY_FINE
             });
             logActivity(
               tester.fullName,
               'Tester',
               'Missed Day Logged',
-              '₹10 fine applied to wallet'
+              '₹' + MISSED_DAY_FINE + ' fine deducted from wallet'
             );
             saveState();
             renderTesterDesk();
-            showToast('Missed day logged. ₹10 fine deducted from wallet.', 'warning');
+            showToast('Missed day logged. ₹' + MISSED_DAY_FINE + ' fine deducted from wallet.', 'warning');
           });
         }
 
         const withdrawBtn = document.getElementById('upi-withdraw-btn');
         if (withdrawBtn && !withdrawBtn.disabled) {
-          withdrawBtn.addEventListener('click', () => {
+          withdrawBtn.addEventListener('click', async () => {
             const wallet = computeWallet(tester);
-            if (wallet.netBalance <= 0) return;
-            tester.withdrawals.push({
-              id: uid('wd'),
-              amount: wallet.netBalance,
+            if (wallet.netBalance < MIN_WITHDRAWAL_BALANCE) {
+              showToast('Minimum ₹5,000 wallet balance is required to withdraw.', 'error');
+              return;
+            }
+            const reqId = uid('wd');
+            const nowTs = Date.now();
+            const wdAmount = wallet.netBalance;
+            const wdReq = {
+              id: reqId,
+              userId: firebaseUser?.uid || sanitizeDocId(tester.email),
+              testerId: tester.id,
+              testerName: tester.fullName,
+              testerEmail: tester.email,
               upiId: tester.upiId,
-              requestedAt: Date.now(),
-              status: 'Processing · 12-Hour Bank Credit'
+              amount: wdAmount,
+              status: 'pending',
+              requestedAt: nowTs,
+              confirmedAt: null
+            };
+            tester.withdrawals.push({
+              id: reqId,
+              amount: wdAmount,
+              upiId: tester.upiId,
+              requestedAt: nowTs,
+              confirmedAt: null,
+              status: 'pending'
             });
+            if (!Array.isArray(state.withdrawalRequests)) state.withdrawalRequests = [];
+            state.withdrawalRequests.unshift(wdReq);
+
             logActivity(
               tester.fullName,
               'Tester',
-              'UPI Withdrawal Requested',
-              formatCurrency(wallet.netBalance) + ' to ' + tester.upiId
+              'UPI Withdrawal Requested (' + formatCurrency(wdAmount) + ')',
+              'Pending Admin confirmation (UPI hidden until confirmed; payout within 24h)'
             );
             saveState();
+            await Promise.all([
+              saveWithdrawalRequestToFirestore(wdReq),
+              syncTesterToFirestore(tester)
+            ]);
+            renderHeaderSession();
             renderTesterDesk();
-            showToast('Withdrawal submitted! Bank credit arrives within 12 hours.');
+            showToast('Withdrawal request sent to Admin! Payout completes within 24 hours after confirmation.');
           });
         }
       }
@@ -3425,7 +3766,7 @@
           : [];
 
         const friendsCount = Math.max(1, Number(state.referCalcFriends) || 1);
-        const dailyEarning = Math.max(1, Number(state.referCalcDaily) || 70);
+        const dailyEarning = Math.max(1, Number(state.referCalcDaily) || DAILY_TEST_REWARD);
         const yearlyPerFriend = dailyEarning * 365;
         const fivePercentPerFriend = yearlyPerFriend * 0.05;
         const totalFivePercent = fivePercentPerFriend * friendsCount;
@@ -3564,7 +3905,7 @@
 
         function updateCalc() {
           const f = Math.max(1, Number(document.getElementById('calc-friends').value) || 1);
-          const d = Math.max(1, Number(document.getElementById('calc-daily').value) || 70);
+          const d = Math.max(1, Number(document.getElementById('calc-daily').value) || DAILY_TEST_REWARD);
           state.referCalcFriends = f;
           state.referCalcDaily = d;
           saveState();
@@ -3658,10 +3999,10 @@
                 <strong>2. Platform Services:</strong> NexaTest Labs provides software build engineering, closed beta testing management, and QA review coordination. All deliverables and tester workspaces are strictly digital.
               </p>
               <p>
-                <strong>3. Tester Verification &amp; 30-Day Testing Cycle:</strong> New testers must complete the one-time ₹2 verification payment (via Razorpay or approved UPI) to activate a 30-day testing pass. Following confirmed payment, a mandatory 6-hour security and provisioning timer runs before the private Testing App Link unlocks. During Months 1–3, active testers are assigned 1 app per cycle and must perform at least 15 minutes of daily testing.
+                <strong>3. Tester Verification &amp; App Unlock Cycle:</strong> New testers complete the nominal ₹2 verification payment (via Razorpay or approved UPI) to activate their account. Following confirmed payment, a 6-hour provisioning timer runs before the first Testing App Link unlocks. After successfully completing 1st month testing on an app (at least 20 days), testers unlock access to 20 app testing links. Each app test takes ~15 minutes per day and requires at least 20 days of testing per app.
               </p>
               <p>
-                <strong>4. Daily Reviews, Fines &amp; Wallet Withdrawals:</strong> Submitting a valid daily QA review schedules a ₹70 credit into your Tester Wallet after 6 hours. Logging or incurring a missed testing day deducts a ₹10 fine. Accumulated net balances become eligible for UPI withdrawal upon completing the 30-day cycle and settle within 12 hours to the verified UPI ID on file.
+                <strong>4. Daily App Tests, Fines &amp; Wallet Withdrawals:</strong> Submitting a valid daily app test schedules a ₹15 credit per day per app into your Tester Wallet after 6 hours. Logging or incurring a missed testing day deducts a ₹30 fine from the wallet. The Withdraw button unlocks once your net wallet balance reaches at least ₹5,000, and approved payouts are completed within 24 hours of your withdrawal request after Admin confirmation.
               </p>
               <p>
                 <strong>5. Confidentiality &amp; Non-Disclosure:</strong> Pre-release app builds, Play Store closed-testing URLs, build notes, and client requirements shared through NexaTest Labs are confidential. Testers shall not copy, redistribute, reverse-engineer, or publicly leak unreleased builds.
@@ -4012,7 +4353,7 @@
                 tester
                   ? `
                     <form id="modal-review-form" class="space-y-3 pb-4 border-b border-slate-200">
-                      <p class="text-xs text-slate-600">Posting as <strong>${escapeHtml(tester.fullName)}</strong>. Reviews credit ₹70 after 6 hours.</p>
+                      <p class="text-xs text-slate-600">Posting as <strong>${escapeHtml(tester.fullName)}</strong>. Daily app tests credit ₹15 after 6 hours.</p>
                       <textarea id="modal-rev-text" rows="3" required maxlength="1500" placeholder="Share today's app test review..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"></textarea>
                       <div class="flex items-center justify-between gap-3">
                         <select id="modal-rev-rating" class="min-h-[40px] px-3 py-1.5 text-sm border border-slate-300 rounded-lg">
@@ -4023,14 +4364,14 @@
                           <option value="1">1 / 5 &middot; Blocker</option>
                         </select>
                         <button type="submit" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer">
-                          Post Daily Review (+₹70 in 6h)
+                          Post Daily Review (+₹15 in 6h)
                         </button>
                       </div>
                     </form>
                   `
                   : `
                     <div class="p-4 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
-                      <p class="text-xs text-slate-600">Sign in to Tester Desk to post a daily ₹70 review.</p>
+                      <p class="text-xs text-slate-600">Sign in to Tester Desk to post a daily ₹15/app review.</p>
                       <button type="button" id="rev-goto-login" class="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap cursor-pointer">
                         Tester Login
                       </button>
@@ -4082,17 +4423,18 @@
             const now = Date.now();
             tester.reviews.push({
               id: uid('rev'),
+              appSlot: Math.max(1, Number(state.selectedReviewAppSlot) || 1),
               text,
               rating,
               createdAt: now,
               creditAt: now + SIX_HOURS_MS,
               credited: false,
-              amount: 70
+              amount: DAILY_TEST_REWARD
             });
             logActivity(tester.fullName, 'Tester', 'Posted Review via Review Box', rating + '/5');
             saveState();
             renderTesterDesk();
-            showToast('Review posted! ₹70 credits after 6 hours.');
+            showToast('Review posted! ₹' + DAILY_TEST_REWARD + ' credits after 6 hours.');
             openReviewBoxModal();
           });
         }
@@ -4390,7 +4732,14 @@
           (a, b) => (Number(b.timestamp || b.createdAt) || 0) - (Number(a.timestamp || a.createdAt) || 0)
         );
         const pendingRefundCount = sortedTickets.filter((t) => t.status === 'pending').length;
-        const adminTab = state.adminTab === 'refunds' ? 'refunds' : 'overview';
+        const allWithdrawals = getAllWithdrawalRequests();
+        const pendingWithdrawalsCount = allWithdrawals.filter((w) => w.status === 'pending').length;
+        const adminTab =
+          state.adminTab === 'refunds'
+            ? 'refunds'
+            : state.adminTab === 'withdrawals'
+            ? 'withdrawals'
+            : 'overview';
 
         container.innerHTML = `
           <div class="min-h-screen flex flex-col">
@@ -4440,6 +4789,27 @@
                   : ''
               }
 
+              ${
+                pendingWithdrawalsCount > 0
+                  ? `
+                    <div class="bg-red-50 border-2 border-red-300 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div class="flex items-start gap-3">
+                        <span class="px-2 py-0.5 text-[11px] font-mono-tabular font-bold rounded bg-red-600 text-white shrink-0 mt-0.5">ALERT</span>
+                        <div>
+                          <p class="text-sm font-bold text-red-950">${pendingWithdrawalsCount} New Tester Withdrawal Request${pendingWithdrawalsCount === 1 ? '' : 's'} Pending Confirmation</p>
+                          <p class="text-xs text-red-800 mt-0.5">
+                            Click Confirm on a withdrawal request to reveal &amp; highlight the user's UPI ID and complete payout within 24 hours.
+                          </p>
+                        </div>
+                      </div>
+                      <button type="button" data-admin-tab="withdrawals" class="min-h-[38px] px-4 py-1.5 text-xs font-semibold text-white bg-red-700 hover:bg-red-800 rounded-lg cursor-pointer whitespace-nowrap shrink-0">
+                        Review Withdrawals (${pendingWithdrawalsCount})
+                      </button>
+                    </div>
+                  `
+                  : ''
+              }
+
               <!-- Summary Cards -->
               <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
                 <div class="p-6">
@@ -4448,9 +4818,9 @@
                   <p class="text-xs text-slate-500 mt-1">${verifiedCount} ₹2-verified</p>
                 </div>
                 <div class="p-6">
-                  <p class="text-xs font-medium text-slate-500">Client Requests</p>
-                  <p class="font-mono-tabular text-3xl font-bold text-slate-950 mt-2">${state.clientRequests.length}</p>
-                  <p class="text-xs text-slate-500 mt-1">${pendingRequests} Pending &middot; ${acceptedRequests} Accepted</p>
+                  <p class="text-xs font-medium text-slate-500">Withdrawal Alerts</p>
+                  <p class="font-mono-tabular text-3xl font-bold ${pendingWithdrawalsCount > 0 ? 'text-red-700' : 'text-slate-950'} mt-2">${allWithdrawals.length}</p>
+                  <p class="text-xs text-slate-500 mt-1">${pendingWithdrawalsCount} Pending Confirmation</p>
                 </div>
                 <div class="p-6">
                   <p class="text-xs font-medium text-slate-500">Refund Requests</p>
@@ -4465,7 +4835,7 @@
               </section>
 
               <!-- Admin View Switcher -->
-              <div class="inline-flex bg-slate-200/75 p-1 rounded-xl gap-1">
+              <div class="inline-flex flex-wrap bg-slate-200/75 p-1 rounded-xl gap-1">
                 <button
                   type="button"
                   data-admin-tab="overview"
@@ -4476,6 +4846,22 @@
                   }"
                 >
                   Overview &amp; Settings
+                </button>
+                <button
+                  type="button"
+                  data-admin-tab="withdrawals"
+                  class="min-h-[40px] px-4 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2 ${
+                    adminTab === 'withdrawals'
+                      ? 'bg-white text-slate-950 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-950'
+                  }"
+                >
+                  <span>Withdrawal Requests</span>
+                  ${
+                    pendingWithdrawalsCount > 0
+                      ? `<span class="px-1.5 py-0.5 text-[11px] font-mono-tabular font-bold rounded bg-red-600 text-white">${pendingWithdrawalsCount}</span>`
+                      : ''
+                  }
                 </button>
                 <button
                   type="button"
@@ -4496,7 +4882,96 @@
               </div>
 
               ${
-                adminTab === 'refunds'
+                adminTab === 'withdrawals'
+                  ? `
+                    <!-- Withdrawal Requests Tab -->
+                    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                      <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <h2 class="font-display text-lg font-bold text-slate-950">Tester UPI Withdrawal Requests (Min ₹5,000)</h2>
+                          <p class="text-xs text-slate-500 mt-0.5">The tester's UPI ID stays hidden until you click Confirm. Confirmed requests highlight the UPI ID for payout within 24 hours.</p>
+                        </div>
+                        <span class="font-mono-tabular text-xs text-slate-500">${allWithdrawals.length} Total &middot; ${pendingWithdrawalsCount} Pending</span>
+                      </div>
+                      ${
+                        !allWithdrawals.length
+                          ? `<div class="p-8 text-center">
+                              <p class="text-sm text-slate-600">No withdrawal requests submitted yet.</p>
+                              <p class="text-xs text-slate-500 mt-1">Requests appear here as soon as a tester with ₹5,000+ net balance clicks Withdraw.</p>
+                            </div>`
+                          : `<div class="overflow-x-auto">
+                              <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                  <tr>
+                                    <th class="px-4 py-3 font-semibold">Tester</th>
+                                    <th class="px-4 py-3 font-semibold text-right">Amount</th>
+                                    <th class="px-4 py-3 font-semibold">UPI ID (Revealed After Confirm)</th>
+                                    <th class="px-4 py-3 font-semibold">Requested Date</th>
+                                    <th class="px-4 py-3 font-semibold">Status</th>
+                                    <th class="px-4 py-3 font-semibold text-right">Action</th>
+                                  </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                  ${allWithdrawals
+                                    .map((w) => {
+                                      const isConfirmed = w.status === 'confirmed';
+                                      return `
+                                        <tr class="hover:bg-slate-50 align-middle">
+                                          <td class="px-4 py-3.5">
+                                            <p class="font-semibold text-slate-900">${escapeHtml(w.testerName)}</p>
+                                            <p class="text-slate-500">${escapeHtml(w.testerEmail)}</p>
+                                          </td>
+                                          <td class="px-4 py-3.5 text-right font-mono-tabular font-bold text-slate-950 whitespace-nowrap">
+                                            ${formatCurrency(w.amount)}
+                                          </td>
+                                          <td class="px-4 py-3.5">
+                                            ${
+                                              isConfirmed
+                                                ? `<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-50 border-2 border-emerald-500 text-emerald-950">
+                                                    <span class="font-mono-tabular font-bold text-xs">${escapeHtml(w.upiId)}</span>
+                                                    <button type="button" data-copy-wd-upi="${escapeHtml(w.upiId)}" class="px-2 py-0.5 text-[11px] font-semibold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 rounded cursor-pointer">
+                                                      Copy
+                                                    </button>
+                                                  </div>`
+                                                : `<span class="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-500 font-medium">
+                                                    UPI Hidden (Confirm to reveal)
+                                                  </span>`
+                                            }
+                                          </td>
+                                          <td class="px-4 py-3.5 font-mono-tabular text-slate-500 whitespace-nowrap">
+                                            ${formatDateTime(w.requestedAt)}
+                                          </td>
+                                          <td class="px-4 py-3.5 whitespace-nowrap">
+                                            ${
+                                              isConfirmed
+                                                ? `<span class="inline-flex items-center px-2.5 py-1 rounded-md font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300">Confirmed / Paid</span>`
+                                                : `<span class="inline-flex items-center px-2.5 py-1 rounded-md font-semibold bg-amber-100 text-amber-900 border border-amber-300">Pending Confirmation</span>`
+                                            }
+                                          </td>
+                                          <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                                            ${
+                                              isConfirmed
+                                                ? `<span class="text-emerald-700 font-semibold">Confirmed${w.confirmedAt ? ' · ' + formatDateTime(w.confirmedAt) : ''}</span>`
+                                                : `<button
+                                                    type="button"
+                                                    data-confirm-withdrawal="${escapeHtml(w.id)}"
+                                                    class="min-h-[36px] px-3.5 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors cursor-pointer"
+                                                  >
+                                                    Confirm
+                                                  </button>`
+                                            }
+                                          </td>
+                                        </tr>
+                                      `;
+                                    })
+                                    .join('')}
+                                </tbody>
+                              </table>
+                            </div>`
+                      }
+                    </section>
+                  `
+                  : adminTab === 'refunds'
                   ? `
                     <!-- Refund Requests Tab -->
                     <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -4657,8 +5132,12 @@
                       </p>
                     </div>
                     <div>
-                      <label for="adm-app-link" class="block text-sm font-medium text-slate-700 mb-1.5">Private Testing App Link</label>
+                      <label for="adm-app-link" class="block text-sm font-medium text-slate-700 mb-1.5">Primary Testing App Link (Month 1)</label>
                       <input id="adm-app-link" type="url" required maxlength="500" value="${escapeHtml(state.settings.testingAppLink)}" class="font-mono-tabular w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                    </div>
+                    <div>
+                      <label for="adm-app-links-20" class="block text-sm font-medium text-slate-700 mb-1.5">20 Unlocked App Testing Links <span class="text-xs font-normal text-slate-400">(1 URL per line, optional)</span></label>
+                      <textarea id="adm-app-links-20" rows="3" maxlength="8000" placeholder="Paste up to 20 URLs (1 per line) unlocked after Month 1 completion..." class="font-mono-tabular w-full px-3.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700">${escapeHtml(state.settings.testingAppLinksText || '')}</textarea>
                     </div>
                     <div>
                       <label for="adm-verify-upi" class="block text-sm font-medium text-slate-700 mb-1.5">Fallback ₹2 Verification UPI ID</label>
@@ -4867,8 +5346,8 @@
                             <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
                               <tr>
                                 <th class="px-4 py-3 font-semibold">Tester</th>
-                                <th class="px-4 py-3 font-semibold">₹2 Status</th>
-                                <th class="px-4 py-3 font-semibold text-right">Reviews</th>
+                                <th class="px-4 py-3 font-semibold">20-Link Unlock</th>
+                                <th class="px-4 py-3 font-semibold text-right">Tests</th>
                                 <th class="px-4 py-3 font-semibold text-right">Net Wallet</th>
                               </tr>
                             </thead>
@@ -4876,16 +5355,22 @@
                               ${state.testers
                                 .map((t) => {
                                   const w = computeWallet(t);
+                                  const tp = getTesterAppProgress(t);
+                                  const hasConfirmedWd = allWithdrawals.some(
+                                    (wd) => wd.testerEmail.toLowerCase() === t.email.toLowerCase() && wd.status === 'confirmed'
+                                  );
                                   return `
                                     <tr class="hover:bg-slate-50">
                                       <td class="px-4 py-3">
                                         <p class="font-semibold text-slate-900">${escapeHtml(t.fullName)}</p>
-                                        <p class="text-slate-500">${escapeHtml(t.email)} &middot; ${escapeHtml(t.upiId)}</p>
+                                        <p class="text-slate-500">${escapeHtml(t.email)} &middot; ${hasConfirmedWd ? `<span class="font-mono-tabular font-semibold text-emerald-700">${escapeHtml(t.upiId)}</span>` : escapeHtml(maskUpiId(t.upiId))}</p>
                                       </td>
                                       <td class="px-4 py-3">
-                                        <span class="font-medium ${t.verifiedPayment ? 'text-emerald-700' : 'text-amber-700'}">
-                                          ${t.verifiedPayment ? (t.razorpayPaymentId ? 'Razorpay (' + escapeHtml(t.razorpayPaymentId) + ')' : 'Verified') : 'Unverified'}
-                                        </span>
+                                        ${
+                                          tp.firstMonthCompleted
+                                            ? `<span class="text-emerald-700 font-semibold">20 Links Unlocked</span>`
+                                            : `<button type="button" data-unlock-20-links="${escapeHtml(t.email)}" class="px-2.5 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded cursor-pointer whitespace-nowrap">Unlock 20 Links</button>`
+                                        }
                                       </td>
                                       <td class="px-4 py-3 text-right font-mono-tabular">${(t.reviews || []).length}</td>
                                       <td class="px-4 py-3 text-right font-mono-tabular font-semibold text-slate-900">${formatCurrency(w.netBalance)}</td>
@@ -5063,9 +5548,91 @@
 
         document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            state.adminTab = btn.getAttribute('data-admin-tab') === 'refunds' ? 'refunds' : 'overview';
+            const tab = btn.getAttribute('data-admin-tab');
+            state.adminTab =
+              tab === 'refunds' ? 'refunds' : tab === 'withdrawals' ? 'withdrawals' : 'overview';
             saveState();
             renderAdminPage();
+          });
+        });
+
+        document.querySelectorAll('[data-copy-wd-upi]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            copyText(btn.getAttribute('data-copy-wd-upi'), 'Confirmed Tester UPI ID');
+          });
+        });
+
+        document.querySelectorAll('[data-confirm-withdrawal]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const wdId = btn.getAttribute('data-confirm-withdrawal');
+            const wdReq = (state.withdrawalRequests || []).find((w) => w.id === wdId);
+            const confirmedAt = Date.now();
+
+            if (wdReq) {
+              wdReq.status = 'confirmed';
+              wdReq.confirmedAt = confirmedAt;
+            }
+
+            // Also update matching entry inside tester.withdrawals
+            let targetTester = null;
+            state.testers.forEach((t) => {
+              const hit = (t.withdrawals || []).find((tw) => tw.id === wdId);
+              if (hit) {
+                hit.status = 'confirmed';
+                hit.confirmedAt = confirmedAt;
+                targetTester = t;
+              }
+            });
+
+            if (db && isAdminVerifiedSession()) {
+              try {
+                const wdDocRef = doc(db, 'withdrawalRequests', sanitizeDocId(wdId));
+                const wdSnap = await getDoc(wdDocRef);
+                if (wdSnap.exists()) {
+                  await updateDoc(wdDocRef, {
+                    status: 'confirmed',
+                    confirmedAt,
+                    updatedAt: serverTimestamp()
+                  });
+                }
+              } catch (_) {}
+              if (targetTester) {
+                await syncTesterToFirestore(targetTester);
+              }
+            }
+
+            const revealedUpi = wdReq?.upiId || targetTester?.upiId || '';
+            logActivity(
+              firebaseUser?.email || ADMIN_EMAIL,
+              'Admin',
+              'Confirmed Withdrawal & Revealed UPI ID',
+              (wdReq ? formatCurrency(wdReq.amount) + ' · ' : '') + 'UPI: ' + revealedUpi
+            );
+            saveState();
+            renderHeaderSession();
+            renderTesterDesk();
+            renderAdminPage();
+            showToast('Withdrawal marked Confirmed/Paid! UPI ID revealed: ' + revealedUpi);
+          });
+        });
+
+        document.querySelectorAll('[data-unlock-20-links]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const email = (btn.getAttribute('data-unlock-20-links') || '').toLowerCase();
+            const tester = state.testers.find((t) => t.email.toLowerCase() === email);
+            if (!tester) return;
+            tester.firstMonthCompleted = true;
+            saveState();
+            await syncTesterToFirestore(tester);
+            logActivity(
+              firebaseUser?.email || ADMIN_EMAIL,
+              'Admin',
+              'Unlocked 20 App Testing Links',
+              'Month 1 completion approved for ' + tester.email
+            );
+            renderTesterDesk();
+            renderAdminPage();
+            showToast('20 app testing links unlocked for ' + tester.fullName + '.');
           });
         });
 
@@ -5272,6 +5839,8 @@
           e.preventDefault();
           const razorpayKeyId = (document.getElementById('adm-razorpay-key').value.trim() || DEFAULT_RAZORPAY_KEY_ID).slice(0, 80);
           const link = document.getElementById('adm-app-link').value.trim().slice(0, 500);
+          const linksTextEl = document.getElementById('adm-app-links-20');
+          const testingAppLinksText = linksTextEl ? linksTextEl.value.trim().slice(0, 8000) : '';
           const upi = document.getElementById('adm-verify-upi').value.trim().slice(0, 120);
           const contactEmail = document.getElementById('adm-contact-email').value.trim().slice(0, 160);
           const contactPhone = document.getElementById('adm-contact-phone').value.trim().slice(0, 40);
@@ -5293,6 +5862,7 @@
 
           state.settings.razorpayKeyId = razorpayKeyId;
           state.settings.testingAppLink = link;
+          state.settings.testingAppLinksText = testingAppLinksText;
           state.settings.verificationUpiId = upi;
           state.settings.contactEmail = contactEmail;
           state.settings.contactPhone = contactPhone;
@@ -5306,6 +5876,7 @@
               await Promise.all([
                 setDoc(doc(db, 'settings', 'platform'), {
                   testingAppLink: link,
+                  testingAppLinksText,
                   verificationUpiId: upi,
                   razorpayKeyId,
                   contactEmail,

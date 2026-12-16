@@ -50,11 +50,12 @@ service cloud.firestore {
     function isValidPlatformSettings(data) {
       return data.keys().hasAll(['testingAppLink', 'verificationUpiId', 'updatedBy', 'updatedAt']) &&
         data.keys().hasOnly([
-          'testingAppLink', 'verificationUpiId', 'razorpayKeyId', 'razorpayPaymentLink',
+          'testingAppLink', 'testingAppLinksText', 'verificationUpiId', 'razorpayKeyId', 'razorpayPaymentLink',
           'contactEmail', 'contactPhone', 'contactAddress', 'contactHours',
           'updatedBy', 'updatedAt'
         ]) &&
         data.testingAppLink is string && data.testingAppLink.size() >= 5 && data.testingAppLink.size() <= 500 &&
+        (!('testingAppLinksText' in data) || (data.testingAppLinksText is string && data.testingAppLinksText.size() <= 8000)) &&
         data.verificationUpiId is string && data.verificationUpiId.size() >= 3 && data.verificationUpiId.size() <= 120 &&
         (!('razorpayKeyId' in data) || (data.razorpayKeyId is string && data.razorpayKeyId.size() <= 80)) &&
         (!('razorpayPaymentLink' in data) || (data.razorpayPaymentLink is string && data.razorpayPaymentLink.size() <= 500)) &&
@@ -152,7 +153,7 @@ service cloud.firestore {
           'ownerId', 'fullName', 'whatsapp', 'email', 'upiId',
           'referredByCode', 'ownReferCode', 'verifiedPayment',
           'verifiedAt', 'linkUnlockAt', 'cycleStartAt', 'razorpayPaymentId',
-          'creditedCount', 'missedCount', 'withdrawnTotal',
+          'firstMonthCompleted', 'creditedCount', 'missedCount', 'withdrawnTotal',
           'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.ownerId) &&
@@ -167,9 +168,30 @@ service cloud.firestore {
         (!('linkUnlockAt' in data) || data.linkUnlockAt == null || (data.linkUnlockAt is number && data.linkUnlockAt >= 0)) &&
         (!('cycleStartAt' in data) || data.cycleStartAt == null || (data.cycleStartAt is number && data.cycleStartAt >= 0)) &&
         (!('razorpayPaymentId' in data) || (data.razorpayPaymentId is string && data.razorpayPaymentId.size() <= 80)) &&
+        (!('firstMonthCompleted' in data) || data.firstMonthCompleted is bool) &&
         (!('creditedCount' in data) || (data.creditedCount is number && data.creditedCount >= 0)) &&
         (!('missedCount' in data) || (data.missedCount is number && data.missedCount >= 0)) &&
         (!('withdrawnTotal' in data) || (data.withdrawnTotal is number && data.withdrawnTotal >= 0)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWithdrawalRequest(data) {
+      return data.keys().hasAll(['id', 'userId', 'testerName', 'testerEmail', 'upiId', 'amount', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'testerId', 'testerName', 'testerEmail', 'upiId',
+          'amount', 'status', 'requestedAt', 'confirmedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.userId) &&
+        (!('testerId' in data) || (data.testerId is string && data.testerId.size() <= 128)) &&
+        data.testerName is string && data.testerName.size() >= 1 && data.testerName.size() <= 120 &&
+        data.testerEmail is string && data.testerEmail.size() >= 3 && data.testerEmail.size() <= 160 &&
+        data.upiId is string && data.upiId.size() >= 3 && data.upiId.size() <= 120 &&
+        data.amount is number && data.amount >= 5000 &&
+        data.status is string && data.status in ['pending', 'confirmed'] &&
+        (!('requestedAt' in data) || (data.requestedAt is number && data.requestedAt >= 0)) &&
+        (!('confirmedAt' in data) || data.confirmedAt == null || (data.confirmedAt is number && data.confirmedAt >= 0)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -253,7 +275,7 @@ service cloud.firestore {
             incoming().diff(existing()).affectedKeys().hasOnly(['contactEmail', 'contactPhone', 'contactAddress', 'contactHours', 'updatedBy', 'updatedAt'])) ||
           (settingId != 'contact' && isValidPlatformSettings(incoming()) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'testingAppLink', 'verificationUpiId', 'razorpayKeyId', 'razorpayPaymentLink',
+              'testingAppLink', 'testingAppLinksText', 'verificationUpiId', 'razorpayKeyId', 'razorpayPaymentLink',
               'contactEmail', 'contactPhone', 'contactAddress', 'contactHours',
               'updatedBy', 'updatedAt'
             ]))
@@ -273,7 +295,7 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
           isAdmin() ||
-          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'whatsapp', 'email', 'upiId', 'ownReferCode', 'verifiedPayment', 'verifiedAt', 'linkUnlockAt', 'cycleStartAt', 'razorpayPaymentId', 'updatedAt']))
+          (isOwner(existing().ownerId) && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'whatsapp', 'email', 'upiId', 'ownReferCode', 'verifiedPayment', 'verifiedAt', 'linkUnlockAt', 'cycleStartAt', 'razorpayPaymentId', 'firstMonthCompleted', 'withdrawnTotal', 'updatedAt']))
         );
       allow delete: if isValidId(testerId) && isAdmin();
     }
@@ -381,6 +403,25 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundId', 'updatedAt']);
       allow delete: if isValidId(ticketId) && isAdmin();
+    }
+
+    match /withdrawalRequests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || isOwner(existing().userId));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create: if isValidId(requestId) && isVerifiedUser() && isValidWithdrawalRequest(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        (!('confirmedAt' in incoming()) || incoming().confirmedAt == null) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId) && isAdmin() && isValidWithdrawalRequest(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().upiId == existing().upiId &&
+        incoming().amount == existing().amount &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'confirmedAt', 'updatedAt']);
+      allow delete: if isValidId(requestId) && isAdmin();
     }
 
     match /activities/{activityId} {

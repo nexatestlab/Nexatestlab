@@ -30,6 +30,10 @@
           "type": "string",
           "maxLength": 500
         },
+        "testingAppLinksText": {
+          "type": "string",
+          "maxLength": 8000
+        },
         "verificationUpiId": {
           "type": "string",
           "maxLength": 120
@@ -83,6 +87,9 @@
         "verifiedPayment": {
           "type": "boolean"
         },
+        "firstMonthCompleted": {
+          "type": "boolean"
+        },
         "creditedCount": {
           "type": "number"
         },
@@ -102,6 +109,55 @@
         }
       },
       "required": ["ownerId", "fullName", "whatsapp", "email", "upiId", "verifiedPayment", "createdAt", "updatedAt"]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Tester wallet UPI withdrawal request (minimum ₹5,000) awaiting Admin confirmation to reveal UPI ID and mark Paid.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "testerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "testerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "testerEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "upiId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "amount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "testerName", "testerEmail", "upiId", "amount", "status", "createdAt", "updatedAt"]
     },
     "ClientRequest": {
       "title": "ClientRequest",
@@ -286,6 +342,10 @@
     "/testers/{testerId}": {
       "schema": { "$ref": "#/entities/TesterProfile" },
       "description": "Registered tester profiles and wallet summaries."
+    },
+    "/withdrawalRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "Tester wallet UPI withdrawal requests awaiting Admin confirmation."
     },
     "/clientRequests/{requestId}": {
       "schema": { "$ref": "#/entities/ClientRequest" },
