@@ -49,11 +49,30 @@ service cloud.firestore {
 
     function isValidPlatformSettings(data) {
       return data.keys().hasAll(['testingAppLink', 'verificationUpiId', 'updatedBy', 'updatedAt']) &&
-        data.keys().hasOnly(['testingAppLink', 'verificationUpiId', 'razorpayKeyId', 'razorpayPaymentLink', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'testingAppLink', 'verificationUpiId', 'razorpayKeyId', 'razorpayPaymentLink',
+          'contactEmail', 'contactPhone', 'contactAddress', 'contactHours',
+          'updatedBy', 'updatedAt'
+        ]) &&
         data.testingAppLink is string && data.testingAppLink.size() >= 5 && data.testingAppLink.size() <= 500 &&
         data.verificationUpiId is string && data.verificationUpiId.size() >= 3 && data.verificationUpiId.size() <= 120 &&
         (!('razorpayKeyId' in data) || (data.razorpayKeyId is string && data.razorpayKeyId.size() <= 80)) &&
         (!('razorpayPaymentLink' in data) || (data.razorpayPaymentLink is string && data.razorpayPaymentLink.size() <= 500)) &&
+        (!('contactEmail' in data) || (data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 160)) &&
+        (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 40)) &&
+        (!('contactAddress' in data) || (data.contactAddress is string && data.contactAddress.size() >= 2 && data.contactAddress.size() <= 240)) &&
+        (!('contactHours' in data) || (data.contactHours is string && data.contactHours.size() >= 2 && data.contactHours.size() <= 120)) &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContactSettings(data) {
+      return data.keys().hasAll(['contactEmail', 'contactAddress', 'contactHours', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['contactEmail', 'contactPhone', 'contactAddress', 'contactHours', 'updatedBy', 'updatedAt']) &&
+        data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 160 &&
+        (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 40)) &&
+        data.contactAddress is string && data.contactAddress.size() >= 2 && data.contactAddress.size() <= 240 &&
+        data.contactHours is string && data.contactHours.size() >= 2 && data.contactHours.size() <= 120 &&
         isValidId(data.updatedBy) &&
         data.updatedAt is timestamp;
     }
@@ -62,7 +81,8 @@ service cloud.firestore {
       return data.keys().hasAll(['ownerId', 'razorpay_payment_id', 'userName', 'userEmail', 'planName', 'amountPaise', 'amountInr', 'currency', 'status', 'createdAt']) &&
         data.keys().hasOnly([
           'ownerId', 'razorpay_payment_id', 'userName', 'userEmail', 'userWhatsapp',
-          'planName', 'amountPaise', 'amountInr', 'currency', 'status', 'keyMode', 'createdAt'
+          'planName', 'description', 'amountPaise', 'amountInr', 'amountPaid',
+          'currency', 'status', 'keyMode', 'timestamp', 'createdAt'
         ]) &&
         isValidId(data.ownerId) &&
         data.razorpay_payment_id is string && data.razorpay_payment_id.size() >= 4 && data.razorpay_payment_id.size() <= 80 &&
@@ -70,12 +90,60 @@ service cloud.firestore {
         data.userEmail is string && data.userEmail.size() >= 1 && data.userEmail.size() <= 160 &&
         (!('userWhatsapp' in data) || (data.userWhatsapp is string && data.userWhatsapp.size() <= 40)) &&
         data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 160 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 240)) &&
         data.amountPaise is number && data.amountPaise >= 100 &&
         data.amountInr is number && data.amountInr >= 1 &&
+        (!('amountPaid' in data) || (data.amountPaid is number && data.amountPaid >= 1)) &&
         data.currency == 'INR' &&
         data.status == 'paid' &&
         (!('keyMode' in data) || (data.keyMode is string && data.keyMode in ['test', 'live'])) &&
+        (!('timestamp' in data) || (data.timestamp is number && data.timestamp >= 0)) &&
         data.createdAt is timestamp;
+    }
+
+    function isValidOrderRecord(data) {
+      return data.keys().hasAll(['userId', 'razorpay_payment_id', 'orderId', 'amount', 'planName', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'userId', 'userName', 'userEmail', 'razorpay_payment_id', 'orderId',
+          'amount', 'amountPaise', 'planName', 'status', 'refundId', 'timestamp',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        (!('userName' in data) || (data.userName is string && data.userName.size() <= 120)) &&
+        (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 160)) &&
+        data.razorpay_payment_id is string && data.razorpay_payment_id.size() >= 4 && data.razorpay_payment_id.size() <= 80 &&
+        data.orderId is string && data.orderId.size() >= 3 && data.orderId.size() <= 120 &&
+        data.amount is number && data.amount >= 1 &&
+        (!('amountPaise' in data) || (data.amountPaise is number && data.amountPaise >= 100)) &&
+        data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 160 &&
+        data.status is string && data.status in ['paid', 'refunded'] &&
+        (!('refundId' in data) || data.refundId == null || (data.refundId is string && data.refundId.size() <= 80)) &&
+        (!('timestamp' in data) || (data.timestamp is number && data.timestamp >= 0)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRefundTicket(data) {
+      return data.keys().hasAll(['ticketId', 'userId', 'userName', 'userEmail', 'paymentId', 'amount', 'reason', 'status', 'refundId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ticketId', 'userId', 'userName', 'userEmail', 'paymentId', 'orderId',
+          'planName', 'amount', 'reason', 'status', 'refundId', 'timestamp',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ticketId) &&
+        isValidId(data.userId) &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        data.userEmail is string && data.userEmail.size() >= 1 && data.userEmail.size() <= 160 &&
+        data.paymentId is string && data.paymentId.size() >= 4 && data.paymentId.size() <= 80 &&
+        (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 120)) &&
+        (!('planName' in data) || (data.planName is string && data.planName.size() <= 160)) &&
+        data.amount is number && data.amount >= 1 &&
+        data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 2000 &&
+        data.status is string && data.status in ['pending', 'refunded', 'rejected'] &&
+        (data.refundId == null || (data.refundId is string && data.refundId.size() <= 80)) &&
+        (!('timestamp' in data) || (data.timestamp is number && data.timestamp >= 0)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
     }
 
     function isValidTesterProfile(data) {
@@ -172,13 +240,24 @@ service cloud.firestore {
     }
 
     match /settings/{settingId} {
-      allow get: if isValidId(settingId) && isVerifiedUser();
+      allow get: if settingId == 'contact' || (isValidId(settingId) && isVerifiedUser());
       allow list: if isAdmin();
-      allow create: if isValidId(settingId) && isAdmin() && isValidPlatformSettings(incoming()) &&
-        incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time;
-      allow update: if isValidId(settingId) && isAdmin() && isValidPlatformSettings(incoming()) &&
-        incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['testingAppLink', 'verificationUpiId', 'razorpayKeyId', 'razorpayPaymentLink', 'updatedBy', 'updatedAt']);
+      allow create: if isValidId(settingId) && isAdmin() &&
+        incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time && (
+          (settingId == 'contact' && isValidContactSettings(incoming())) ||
+          (settingId != 'contact' && isValidPlatformSettings(incoming()))
+        );
+      allow update: if isValidId(settingId) && isAdmin() &&
+        incoming().updatedBy == request.auth.uid && incoming().updatedAt == request.time && (
+          (settingId == 'contact' && isValidContactSettings(incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['contactEmail', 'contactPhone', 'contactAddress', 'contactHours', 'updatedBy', 'updatedAt'])) ||
+          (settingId != 'contact' && isValidPlatformSettings(incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'testingAppLink', 'verificationUpiId', 'razorpayKeyId', 'razorpayPaymentLink',
+              'contactEmail', 'contactPhone', 'contactAddress', 'contactHours',
+              'updatedBy', 'updatedAt'
+            ]))
+        );
       allow delete: if false;
     }
 
@@ -268,6 +347,40 @@ service cloud.firestore {
         incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || isOwner(existing().userId));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create: if isValidId(orderId) && isVerifiedUser() && isValidOrderRecord(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'paid' &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) && isAdmin() && isValidOrderRecord(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().razorpay_payment_id == existing().razorpay_payment_id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundId', 'updatedAt']);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /refund_tickets/{ticketId} {
+      allow get: if isValidId(ticketId) && (isAdmin() || isOwner(existing().userId));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create: if isValidId(ticketId) && isVerifiedUser() && isValidRefundTicket(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().refundId == null &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(ticketId) && isAdmin() && isValidRefundTicket(incoming()) &&
+        incoming().ticketId == existing().ticketId &&
+        incoming().userId == existing().userId &&
+        incoming().paymentId == existing().paymentId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundId', 'updatedAt']);
+      allow delete: if isValidId(ticketId) && isAdmin();
     }
 
     match /activities/{activityId} {

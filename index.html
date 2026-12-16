@@ -231,10 +231,14 @@
               Digital app engineering, closed beta testing cohorts, and daily QA verification platform.
             </p>
             <div class="pt-1 text-xs text-slate-500 space-y-1">
-              <p>Hyderabad, Telangana, India</p>
+              <p id="footer-contact-address">Hyderabad, Telangana, India</p>
               <p>
                 Support:
-                <a href="mailto:nexatestlabs@gmail.com" class="font-medium text-blue-700 hover:underline">nexatestlabs@gmail.com</a>
+                <a id="footer-contact-email" href="mailto:nexatestlabs@gmail.com" class="font-medium text-blue-700 hover:underline">nexatestlabs@gmail.com</a>
+              </p>
+              <p id="footer-contact-phone-row" class="hidden">
+                Phone / WhatsApp:
+                <a id="footer-contact-phone" href="#" class="font-medium text-blue-700 hover:underline font-mono-tabular"></a>
               </p>
             </div>
           </div>
@@ -291,7 +295,7 @@
 
         <div class="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500">
           <p>&copy; 2026 NexaTest Labs. All rights reserved.</p>
-          <p>100% Digital QA &amp; Software Services &middot; Hyderabad, Telangana</p>
+          <p id="footer-bottom-location">100% Digital QA &amp; Software Services &middot; Hyderabad, Telangana, India</p>
         </div>
       </div>
     </footer>
@@ -299,7 +303,7 @@
     <!-- Generic Modal Backdrop Container -->
     <div
       id="modal-backdrop"
-      class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
+      class="hidden fixed inset-0 z-[80] bg-slate-950/50 backdrop-blur-[2px] flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
     >
@@ -501,6 +505,7 @@
         updateDoc,
         collection,
         query,
+        where,
         orderBy,
         limit,
         serverTimestamp
@@ -542,6 +547,7 @@
       let firebaseUser = null;
       let firebaseAuthReady = false;
       let isAdminVerifiedInFirestore = false;
+      let adminPromptUnlocked = false;
       let pendingPaymentSuccessReturn = false;
       let pendingPaymentReturnTxId = '';
       let pendingFirestoreVerifyEmail = '';
@@ -594,6 +600,8 @@
       async function savePaymentRecordToFirestore(receipt) {
         if (!db || !receipt || !receipt.razorpay_payment_id) return;
         const docId = sanitizeDocId(receipt.razorpay_payment_id);
+        const amountPaise = Number(receipt.amountPaise) || 200;
+        const amountPaid = Number(receipt.amountPaid ?? receipt.amountInr) || amountPaise / 100;
         try {
           await setDoc(doc(db, 'payments', docId), {
             ownerId: firebaseUser?.uid || sanitizeDocId(receipt.userEmail || 'guest'),
@@ -601,12 +609,15 @@
             userName: String(receipt.userName || 'NexaTest User').slice(0, 120),
             userEmail: String(receipt.userEmail || 'guest@nexatestlabs.com').slice(0, 160),
             userWhatsapp: String(receipt.userWhatsapp || '').slice(0, 40),
-            planName: String(receipt.planName || 'App Testing & QA Verification Service').slice(0, 160),
-            amountPaise: Number(receipt.amountPaise) || 200,
-            amountInr: Number(receipt.amountInr) || 2,
+            planName: String(receipt.planName || 'Quick Verification Pack').slice(0, 160),
+            description: String(receipt.description || 'NexaTest Labs - Quick Verification Pack').slice(0, 240),
+            amountPaise,
+            amountInr: amountPaid,
+            amountPaid,
             currency: 'INR',
             status: 'paid',
             keyMode: receipt.keyMode === 'live' ? 'live' : 'test',
+            timestamp: Number(receipt.timestamp || receipt.createdAt || Date.now()),
             createdAt: serverTimestamp()
           });
         } catch (err) {
@@ -614,8 +625,58 @@
         }
       }
 
+      async function saveOrderToFirestore(order) {
+        if (!db || !order || !order.razorpay_payment_id) return;
+        const docId = sanitizeDocId(order.razorpay_payment_id);
+        try {
+          await setDoc(doc(db, 'orders', docId), {
+            userId: order.userId || firebaseUser?.uid || sanitizeDocId(order.userEmail || 'guest'),
+            userName: String(order.userName || 'NexaTest Customer').slice(0, 120),
+            userEmail: String(order.userEmail || 'Not provided').slice(0, 160),
+            razorpay_payment_id: order.razorpay_payment_id,
+            orderId: String(order.orderId || ('ord_' + docId)).slice(0, 120),
+            amount: Number(order.amount) || 2,
+            amountPaise: Number(order.amountPaise) || 200,
+            planName: String(order.planName || 'Quick Verification Pack').slice(0, 160),
+            status: order.status === 'refunded' ? 'refunded' : 'paid',
+            refundId: order.refundId || null,
+            timestamp: Number(order.timestamp || order.createdAt || Date.now()),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+        } catch (err) {
+          console.warn('Firestore order sync skipped:', err?.message || err);
+        }
+      }
+
+      async function saveRefundTicketToFirestore(ticket) {
+        if (!db || !ticket || !ticket.ticketId) return;
+        const docId = sanitizeDocId(ticket.ticketId);
+        try {
+          await setDoc(doc(db, 'refund_tickets', docId), {
+            ticketId: ticket.ticketId,
+            userId: ticket.userId || firebaseUser?.uid || sanitizeDocId(ticket.userEmail || 'guest'),
+            userName: String(ticket.userName || 'NexaTest Customer').slice(0, 120),
+            userEmail: String(ticket.userEmail || 'Not provided').slice(0, 160),
+            paymentId: String(ticket.paymentId).slice(0, 80),
+            orderId: String(ticket.orderId || '').slice(0, 120),
+            planName: String(ticket.planName || 'Quick Verification Pack').slice(0, 160),
+            amount: Number(ticket.amount) || 2,
+            reason: String(ticket.reason || '').slice(0, 2000),
+            status: 'pending',
+            refundId: null,
+            timestamp: Number(ticket.timestamp || ticket.createdAt || Date.now()),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+        } catch (err) {
+          console.warn('Firestore refund ticket sync skipped:', err?.message || err);
+        }
+      }
+
       function openPaymentReceiptModal(receipt) {
         if (!receipt) return;
+        const paidInr = Number(receipt.amountPaid ?? receipt.amountInr) || 2;
         openModal(
           'Payment Confirmation Receipt — NexaTest Labs',
           `
@@ -628,14 +689,18 @@
                 </div>
                 <div>
                   <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Status: PAID</p>
-                  <h3 class="font-display text-lg font-bold text-slate-950 mt-0.5">Payment Confirmed</h3>
+                  <h3 class="font-display text-lg font-bold text-slate-950 mt-0.5">${escapeHtml(receipt.planName)} Purchased</h3>
                   <p class="text-xs text-emerald-900 mt-0.5">
-                    Your Razorpay payment has been recorded and synced to NexaTest Labs.
+                    Your Razorpay payment for <strong>${escapeHtml(receipt.planName)}</strong> (${formatCurrency(paidInr)}) is confirmed and saved to Firestore.
                   </p>
                 </div>
               </div>
 
               <dl class="divide-y divide-slate-100 border border-slate-200 rounded-xl px-4 text-sm">
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <dt class="text-slate-500">Plan Purchased</dt>
+                  <dd class="font-semibold text-blue-700 text-right">${escapeHtml(receipt.planName)}</dd>
+                </div>
                 <div class="py-3 flex items-center justify-between gap-3">
                   <dt class="text-slate-500">Razorpay Payment ID</dt>
                   <dd class="flex items-center gap-2">
@@ -647,11 +712,7 @@
                 </div>
                 <div class="py-3 flex items-center justify-between gap-3">
                   <dt class="text-slate-500">Amount Paid</dt>
-                  <dd class="font-mono-tabular font-bold text-slate-950">${formatCurrency(receipt.amountInr)} (INR)</dd>
-                </div>
-                <div class="py-3 flex items-center justify-between gap-3">
-                  <dt class="text-slate-500">Service / Plan</dt>
-                  <dd class="font-medium text-slate-900 text-right">${escapeHtml(receipt.planName)}</dd>
+                  <dd class="font-mono-tabular font-bold text-slate-950">${formatCurrency(paidInr)} (INR)</dd>
                 </div>
                 <div class="py-3 flex items-center justify-between gap-3">
                   <dt class="text-slate-500">Customer Name</dt>
@@ -663,7 +724,7 @@
                 </div>
                 <div class="py-3 flex items-center justify-between gap-3">
                   <dt class="text-slate-500">Date &amp; Time</dt>
-                  <dd class="font-mono-tabular text-xs text-slate-700 text-right">${formatDateTime(receipt.createdAt)}</dd>
+                  <dd class="font-mono-tabular text-xs text-slate-700 text-right">${formatDateTime(receipt.timestamp || receipt.createdAt)}</dd>
                 </div>
               </dl>
 
@@ -701,50 +762,84 @@
           throw new Error('Razorpay Checkout could not be initialized.');
         }
 
+        const resolvedPlanName = planName || 'Quick Verification Pack';
+        const resolvedDescription = description || ('NexaTest Labs - ' + resolvedPlanName);
+
         const options = {
           key: keyId,
           amount: Number(amountPaise),
           currency: 'INR',
           name: 'NexaTest Labs',
-          description: description || 'App Testing & QA Verification Service',
+          description: resolvedDescription,
           prefill: {
             name: userDetails?.name || '',
             email: userDetails?.email || '',
             contact: userDetails?.whatsapp || ''
           },
           notes: {
-            plan: planName || 'App Testing & QA Verification Service',
+            plan: resolvedPlanName,
+            description: resolvedDescription,
             userEmail: userDetails?.email || ''
           },
           theme: {
             color: '#2563EB'
           },
           handler: async function (response) {
+            const paidTs = Date.now();
+            const amountPaid = Number(amountPaise) / 100;
+            const userId = firebaseUser?.uid || sanitizeDocId(userDetails?.email || userDetails?.name || 'guest');
+            const orderId = response.razorpay_order_id || ('ord_' + sanitizeDocId(response.razorpay_payment_id));
             const receipt = {
               id: response.razorpay_payment_id,
               razorpay_payment_id: response.razorpay_payment_id,
+              orderId,
+              userId,
               userName: userDetails?.name || 'NexaTest Customer',
               userEmail: userDetails?.email || 'Not provided',
               userWhatsapp: userDetails?.whatsapp || '',
-              planName: planName || 'App Testing & QA Verification Service',
+              planName: resolvedPlanName,
+              description: resolvedDescription,
               amountPaise: Number(amountPaise),
-              amountInr: Number(amountPaise) / 100,
+              amountInr: amountPaid,
+              amountPaid,
               currency: 'INR',
               status: 'paid',
               keyMode: keyId.startsWith('rzp_live_') ? 'live' : 'test',
-              createdAt: Date.now()
+              timestamp: paidTs,
+              createdAt: paidTs
+            };
+
+            const orderRecord = {
+              id: sanitizeDocId(response.razorpay_payment_id),
+              razorpay_payment_id: response.razorpay_payment_id,
+              orderId,
+              userId,
+              userName: receipt.userName,
+              userEmail: receipt.userEmail,
+              amount: amountPaid,
+              amountPaise: Number(amountPaise),
+              planName: resolvedPlanName,
+              status: 'paid',
+              refundId: null,
+              timestamp: paidTs,
+              createdAt: paidTs
             };
 
             if (!Array.isArray(state.payments)) state.payments = [];
             state.payments.unshift(receipt);
+            if (!Array.isArray(state.orders)) state.orders = [];
+            state.orders.unshift(orderRecord);
             saveState();
 
-            await savePaymentRecordToFirestore(receipt);
+            await Promise.all([
+              savePaymentRecordToFirestore(receipt),
+              saveOrderToFirestore(orderRecord)
+            ]);
 
             logActivity(
               receipt.userName,
               'Payment',
-              'Razorpay Payment Paid (' + formatCurrency(receipt.amountInr) + ')',
+              'Razorpay Payment Paid (' + formatCurrency(receipt.amountPaid) + ')',
               receipt.planName + ' · ID: ' + receipt.razorpay_payment_id
             );
 
@@ -752,8 +847,10 @@
               await onPaid(receipt);
             }
 
+            renderAppClientView();
+            renderTesterDesk();
             openPaymentReceiptModal(receipt);
-            showToast('Payment successful! Confirmation receipt ready.');
+            showToast('Payment successful for ' + receipt.planName + '!');
           },
           modal: {
             ondismiss: function () {
@@ -774,13 +871,32 @@
       async function loadPlatformSettingsFromFirestore() {
         if (!db) return;
         try {
+          const contactSnap = await getDoc(doc(db, 'settings', 'contact'));
+          if (contactSnap.exists()) {
+            const cData = contactSnap.data();
+            if (cData.contactEmail) state.settings.contactEmail = cData.contactEmail;
+            if (typeof cData.contactPhone === 'string') state.settings.contactPhone = cData.contactPhone;
+            if (cData.contactAddress) state.settings.contactAddress = cData.contactAddress;
+            if (cData.contactHours) state.settings.contactHours = cData.contactHours;
+            saveState();
+            renderFooterContactDetails();
+          }
+        } catch (_) {
+          // Non-blocking fallback
+        }
+        try {
           const snap = await getDoc(doc(db, 'settings', 'platform'));
           if (snap.exists()) {
             const data = snap.data();
             if (data.testingAppLink) state.settings.testingAppLink = data.testingAppLink;
             if (data.verificationUpiId) state.settings.verificationUpiId = data.verificationUpiId;
             if (data.razorpayKeyId) state.settings.razorpayKeyId = data.razorpayKeyId;
+            if (data.contactEmail) state.settings.contactEmail = data.contactEmail;
+            if (typeof data.contactPhone === 'string') state.settings.contactPhone = data.contactPhone;
+            if (data.contactAddress) state.settings.contactAddress = data.contactAddress;
+            if (data.contactHours) state.settings.contactHours = data.contactHours;
             saveState();
+            renderFooterContactDetails();
             renderTesterDesk();
           }
         } catch (_) {
@@ -852,10 +968,13 @@
                 await syncAdminDataFromFirestore();
               } else {
                 await loadPlatformSettingsFromFirestore();
+                await syncUserOrdersAndTicketsFromFirestore(firebaseUser);
               }
             }
 
             renderHeaderSession();
+            renderTesterDesk();
+            renderAppClientView();
             const adminEl = document.getElementById('fullscreen-admin-page');
             if (adminEl && !adminEl.classList.contains('hidden')) {
               if (isAdminAuthenticated()) {
@@ -1042,10 +1161,16 @@
           settings: {
             testingAppLink: 'https://play.google.com/apps/testing/com.nexatestlabs.beta',
             verificationUpiId: 'nexatestlabs@upi',
-            razorpayKeyId: DEFAULT_RAZORPAY_KEY_ID
+            razorpayKeyId: DEFAULT_RAZORPAY_KEY_ID,
+            contactEmail: 'nexatestlabs@gmail.com',
+            contactPhone: '',
+            contactAddress: 'Hyderabad, Telangana, India',
+            contactHours: 'Monday – Saturday, 10:00 AM – 7:00 PM IST'
           },
           testers: [],
           payments: [],
+          orders: [],
+          refundTickets: [],
           activeTesterEmail: null,
           activeClientProfile: null,
           savedReferCode: '',
@@ -1057,16 +1182,20 @@
           directChats: {},
           activities: [],
           activeTab: 'tester',
+          adminTab: 'overview',
           selectedAdminChatPeer: ''
         };
       }
 
       function loadState() {
         try {
+          const defaults = createDefaultState();
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return createDefaultState();
+          if (!raw) return defaults;
           const parsed = JSON.parse(raw);
-          return Object.assign(createDefaultState(), parsed);
+          const merged = Object.assign(defaults, parsed);
+          merged.settings = Object.assign({}, defaults.settings, parsed.settings || {});
+          return merged;
         } catch (err) {
           return createDefaultState();
         }
@@ -1130,6 +1259,71 @@
         }
       }
 
+      async function syncUserOrdersAndTicketsFromFirestore(user) {
+        if (!db || !user || !user.uid) return;
+        try {
+          const [ordersSnap, ticketSnap] = await Promise.all([
+            getDocs(query(collection(db, 'orders'), where('userId', '==', user.uid), limit(50))),
+            getDocs(query(collection(db, 'refund_tickets'), where('userId', '==', user.uid), limit(50)))
+          ]);
+
+          if (!ordersSnap.empty) {
+            const remoteOrders = ordersSnap.docs.map((od) => {
+              const d = od.data();
+              return {
+                id: od.id,
+                razorpay_payment_id: d.razorpay_payment_id || od.id,
+                orderId: d.orderId || ('ord_' + od.id),
+                userId: d.userId || user.uid,
+                userName: d.userName || 'Customer',
+                userEmail: d.userEmail || '',
+                amount: Number(d.amount) || 2,
+                amountPaise: Number(d.amountPaise) || 200,
+                planName: d.planName || 'Quick Verification Pack',
+                status: d.status || 'paid',
+                refundId: d.refundId || null,
+                timestamp: Number(d.timestamp) || (d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()),
+                createdAt: d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()
+              };
+            });
+            const localOnlyOrders = (state.orders || []).filter(
+              (lo) => !remoteOrders.some((ro) => ro.razorpay_payment_id === lo.razorpay_payment_id)
+            );
+            state.orders = remoteOrders.concat(localOnlyOrders);
+          }
+
+          if (!ticketSnap.empty) {
+            const remoteTickets = ticketSnap.docs.map((td) => {
+              const d = td.data();
+              return {
+                id: td.id,
+                ticketId: d.ticketId || td.id,
+                userId: d.userId || user.uid,
+                userName: d.userName || 'Customer',
+                userEmail: d.userEmail || '',
+                paymentId: d.paymentId || '',
+                orderId: d.orderId || '',
+                planName: d.planName || 'Quick Verification Pack',
+                amount: Number(d.amount) || 2,
+                reason: d.reason || '',
+                status: d.status || 'pending',
+                refundId: d.refundId || null,
+                timestamp: Number(d.timestamp) || (d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()),
+                createdAt: d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()
+              };
+            });
+            const localOnlyTickets = (state.refundTickets || []).filter(
+              (lt) => !remoteTickets.some((rt) => rt.ticketId === lt.ticketId || rt.paymentId === lt.paymentId)
+            );
+            state.refundTickets = remoteTickets.concat(localOnlyTickets);
+          }
+
+          saveState();
+        } catch (err) {
+          console.warn('User billing sync skipped:', err?.message || err);
+        }
+      }
+
       // ---------- Firestore Admin Synchronization ----------
       async function syncAdminDataFromFirestore() {
         if (!db || !isAdminVerifiedSession()) return;
@@ -1142,6 +1336,11 @@
             if (data.testingAppLink) state.settings.testingAppLink = data.testingAppLink;
             if (data.verificationUpiId) state.settings.verificationUpiId = data.verificationUpiId;
             if (data.razorpayKeyId) state.settings.razorpayKeyId = data.razorpayKeyId;
+            if (data.contactEmail) state.settings.contactEmail = data.contactEmail;
+            if (typeof data.contactPhone === 'string') state.settings.contactPhone = data.contactPhone;
+            if (data.contactAddress) state.settings.contactAddress = data.contactAddress;
+            if (data.contactHours) state.settings.contactHours = data.contactHours;
+            renderFooterContactDetails();
           }
         } catch (error) {
           try {
@@ -1209,12 +1408,15 @@
                 userName: d.userName || 'Customer',
                 userEmail: d.userEmail || '',
                 userWhatsapp: d.userWhatsapp || '',
-                planName: d.planName || 'App Testing & QA Verification Service',
+                planName: d.planName || 'Quick Verification Pack',
+                description: d.description || ('NexaTest Labs - ' + (d.planName || 'Quick Verification Pack')),
                 amountPaise: Number(d.amountPaise) || 200,
-                amountInr: Number(d.amountInr) || 2,
+                amountInr: Number(d.amountPaid ?? d.amountInr) || 2,
+                amountPaid: Number(d.amountPaid ?? d.amountInr) || 2,
                 currency: d.currency || 'INR',
                 status: d.status || 'paid',
                 keyMode: d.keyMode || 'test',
+                timestamp: Number(d.timestamp) || (d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()),
                 createdAt: d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()
               };
             });
@@ -1222,6 +1424,69 @@
               (lp) => !remotePayments.some((rp) => rp.razorpay_payment_id === lp.razorpay_payment_id)
             );
             state.payments = remotePayments.concat(localOnly);
+          }
+        } catch (_) {}
+
+        // 1d. Orders & Billing History
+        try {
+          const ordersSnap = await getDocs(
+            query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(100))
+          );
+          if (!ordersSnap.empty) {
+            const remoteOrders = ordersSnap.docs.map((od) => {
+              const d = od.data();
+              return {
+                id: od.id,
+                razorpay_payment_id: d.razorpay_payment_id || od.id,
+                orderId: d.orderId || ('ord_' + od.id),
+                userId: d.userId || '',
+                userName: d.userName || 'Customer',
+                userEmail: d.userEmail || '',
+                amount: Number(d.amount) || 2,
+                amountPaise: Number(d.amountPaise) || 200,
+                planName: d.planName || 'Quick Verification Pack',
+                status: d.status || 'paid',
+                refundId: d.refundId || null,
+                timestamp: Number(d.timestamp) || (d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()),
+                createdAt: d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()
+              };
+            });
+            const localOnlyOrders = (state.orders || []).filter(
+              (lo) => !remoteOrders.some((ro) => ro.razorpay_payment_id === lo.razorpay_payment_id)
+            );
+            state.orders = remoteOrders.concat(localOnlyOrders);
+          }
+        } catch (_) {}
+
+        // 1e. Refund Tickets
+        try {
+          const ticketSnap = await getDocs(
+            query(collection(db, 'refund_tickets'), orderBy('createdAt', 'desc'), limit(100))
+          );
+          if (!ticketSnap.empty) {
+            const remoteTickets = ticketSnap.docs.map((td) => {
+              const d = td.data();
+              return {
+                id: td.id,
+                ticketId: d.ticketId || td.id,
+                userId: d.userId || '',
+                userName: d.userName || 'Customer',
+                userEmail: d.userEmail || '',
+                paymentId: d.paymentId || '',
+                orderId: d.orderId || '',
+                planName: d.planName || 'Quick Verification Pack',
+                amount: Number(d.amount) || 2,
+                reason: d.reason || '',
+                status: d.status || 'pending',
+                refundId: d.refundId || null,
+                timestamp: Number(d.timestamp) || (d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()),
+                createdAt: d.createdAt?.toMillis ? d.createdAt.toMillis() : Date.now()
+              };
+            });
+            const localOnlyTickets = (state.refundTickets || []).filter(
+              (lt) => !remoteTickets.some((rt) => rt.ticketId === lt.ticketId || rt.paymentId === lt.paymentId)
+            );
+            state.refundTickets = remoteTickets.concat(localOnlyTickets);
           }
         } catch (_) {}
 
@@ -1380,11 +1645,51 @@
         }
       }
 
+      // ---------- Contact Details Helper & Footer Sync ----------
+      function getContactDetails() {
+        const s = state.settings || {};
+        return {
+          email: (s.contactEmail || 'nexatestlabs@gmail.com').trim(),
+          phone: (s.contactPhone || '').trim(),
+          address: (s.contactAddress || 'Hyderabad, Telangana, India').trim(),
+          hours: (s.contactHours || 'Monday – Saturday, 10:00 AM – 7:00 PM IST').trim()
+        };
+      }
+
+      function renderFooterContactDetails() {
+        const c = getContactDetails();
+        const addrEl = document.getElementById('footer-contact-address');
+        const emailEl = document.getElementById('footer-contact-email');
+        const phoneRowEl = document.getElementById('footer-contact-phone-row');
+        const phoneEl = document.getElementById('footer-contact-phone');
+        const bottomLocEl = document.getElementById('footer-bottom-location');
+
+        if (addrEl) addrEl.textContent = c.address;
+        if (emailEl) {
+          emailEl.textContent = c.email;
+          emailEl.href = 'mailto:' + c.email;
+        }
+        if (phoneRowEl && phoneEl) {
+          if (c.phone) {
+            phoneRowEl.classList.remove('hidden');
+            phoneEl.textContent = c.phone;
+            phoneEl.href = 'tel:' + c.phone.replace(/[^+\d]/g, '');
+          } else {
+            phoneRowEl.classList.add('hidden');
+            phoneEl.textContent = '';
+            phoneEl.href = '#';
+          }
+        }
+        if (bottomLocEl) {
+          bottomLocEl.textContent = '100% Digital QA & Software Services · ' + c.address;
+        }
+      }
+
       // ---------- Header & Navigation ----------
       function renderHeaderSession() {
         const el = document.getElementById('header-session-summary');
         const tester = getActiveTester();
-        if (isAdminAuthenticated()) {
+        if (isAdminAuthenticated() && adminPromptUnlocked) {
           el.textContent = 'Admin Signed In: ' + (firebaseUser?.email || ADMIN_EMAIL);
         } else if (tester) {
           el.textContent = 'Signed in as Tester · ' + tester.fullName + ' (' + tester.email + ')';
@@ -1813,6 +2118,8 @@
                 </div>
               </div>
             </div>
+
+            ${renderBillingHistorySectionHtml()}
           </div>
         `;
 
@@ -2013,8 +2320,8 @@
             try {
               await launchRazorpayStandardCheckout({
                 amountPaise: 200,
-                planName: 'Tester QA Verification (₹2)',
-                description: 'App Testing & QA Verification Service',
+                planName: 'Quick Verification Pack',
+                description: 'NexaTest Labs - Quick Verification Pack',
                 userDetails: {
                   name: tester.fullName,
                   email: tester.email,
@@ -2061,12 +2368,15 @@
               userName: tester.fullName,
               userEmail: tester.email,
               userWhatsapp: tester.whatsapp,
-              planName: 'Tester QA Verification (₹2)',
+              planName: 'Quick Verification Pack',
+              description: 'NexaTest Labs - Quick Verification Pack',
               amountPaise: 200,
               amountInr: 2,
+              amountPaid: 2,
               currency: 'INR',
               status: 'paid',
               keyMode: getActiveRazorpayKeyId().startsWith('rzp_live_') ? 'live' : 'test',
+              timestamp: tester.verifiedAt || Date.now(),
               createdAt: tester.verifiedAt || Date.now()
             };
             openPaymentReceiptModal(existing);
@@ -2108,6 +2418,8 @@
             copyText(state.settings.testingAppLink, 'Testing App Link')
           );
         }
+
+        bindBillingHistoryEvents();
 
         const toggle15Btn = document.getElementById('daily-15m-toggle');
         if (toggle15Btn) {
@@ -2280,7 +2592,7 @@
                 <div class="border border-slate-200 rounded-xl p-5 flex flex-col justify-between space-y-4">
                   <div>
                     <p class="text-xs font-semibold text-blue-700">Verification Pass</p>
-                    <h4 class="font-display text-lg font-bold text-slate-950 mt-1">QA Verification Service</h4>
+                    <h4 class="font-display text-lg font-bold text-slate-950 mt-1">Quick Verification Pack</h4>
                     <p class="font-mono-tabular text-2xl font-bold text-slate-950 mt-2">₹2 <span class="text-xs font-normal text-slate-500">/ pass</span></p>
                     <p class="text-xs text-slate-600 mt-2 leading-relaxed">
                       One-time verification pass unlocking private QA &amp; beta testing workspace access.
@@ -2288,8 +2600,9 @@
                   </div>
                   <button
                     type="button"
-                    data-rzp-pay-plan="QA Verification Pass"
+                    data-rzp-pay-plan="Quick Verification Pack"
                     data-rzp-pay-amount="200"
+                    data-rzp-pay-desc="NexaTest Labs - Quick Verification Pack"
                     class="w-full min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer"
                   >
                     Pay ₹2
@@ -2307,8 +2620,9 @@
                   </div>
                   <button
                     type="button"
-                    data-rzp-pay-plan="Closed Beta Testing Pack (20 Testers)"
+                    data-rzp-pay-plan="Closed Beta Testing Pack"
                     data-rzp-pay-amount="99900"
+                    data-rzp-pay-desc="NexaTest Labs - Closed Beta Testing Pack"
                     class="w-full min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer"
                   >
                     Pay ₹999
@@ -2326,8 +2640,9 @@
                   </div>
                   <button
                     type="button"
-                    data-rzp-pay-plan="App Build & Release Sprint"
+                    data-rzp-pay-plan="App Build & Release Pack"
                     data-rzp-pay-amount="499900"
+                    data-rzp-pay-desc="NexaTest Labs - App Build & Release Pack"
                     class="w-full min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
                   >
                     Pay ₹4,999
@@ -2335,6 +2650,8 @@
                 </div>
               </div>
             </section>
+
+            ${renderBillingHistorySectionHtml()}
 
             <!-- Primary Client Request CTA Banner -->
             <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
@@ -2407,10 +2724,13 @@
           .getElementById('open-client-request-modal-btn')
           .addEventListener('click', openClientRequestModal);
 
+        bindBillingHistoryEvents();
+
         document.querySelectorAll('[data-rzp-pay-plan]').forEach((btn) => {
           btn.addEventListener('click', async () => {
-            const planName = btn.getAttribute('data-rzp-pay-plan');
+            const planName = btn.getAttribute('data-rzp-pay-plan') || 'Quick Verification Pack';
             const amountPaise = Number(btn.getAttribute('data-rzp-pay-amount')) || 200;
+            const description = btn.getAttribute('data-rzp-pay-desc') || ('NexaTest Labs - ' + planName);
             const origText = btn.textContent;
             const activeTester = getActiveTester();
             const clientProfile = state.activeClientProfile;
@@ -2439,7 +2759,7 @@
               await launchRazorpayStandardCheckout({
                 amountPaise,
                 planName,
-                description: 'App Testing & QA Verification Service',
+                description,
                 userDetails,
                 onPaid: async (receipt) => {
                   btn.disabled = false;
@@ -2471,6 +2791,303 @@
               btn.textContent = origText;
             }
           });
+        });
+      }
+
+      // ---------- My Plans / Billing History & User Refund Tickets ----------
+      function getUserOrdersForDisplay() {
+        const orderMap = new Map();
+        (state.orders || []).forEach((o) => {
+          if (o && o.razorpay_payment_id) {
+            orderMap.set(o.razorpay_payment_id, o);
+          }
+        });
+        // Include any legacy payment entries not yet in state.orders
+        (state.payments || []).forEach((p) => {
+          if (p && p.razorpay_payment_id && !orderMap.has(p.razorpay_payment_id)) {
+            orderMap.set(p.razorpay_payment_id, {
+              id: sanitizeDocId(p.razorpay_payment_id),
+              razorpay_payment_id: p.razorpay_payment_id,
+              orderId: p.orderId || ('ord_' + sanitizeDocId(p.razorpay_payment_id)),
+              userId: p.userId || sanitizeDocId(p.userEmail || 'guest'),
+              userName: p.userName || 'NexaTest Customer',
+              userEmail: p.userEmail || 'Not provided',
+              amount: Number(p.amountPaid ?? p.amountInr) || 2,
+              amountPaise: Number(p.amountPaise) || 200,
+              planName: p.planName || 'Quick Verification Pack',
+              status: p.status === 'refunded' ? 'refunded' : 'paid',
+              refundId: p.refundId || null,
+              timestamp: Number(p.timestamp || p.createdAt || Date.now()),
+              createdAt: Number(p.createdAt || Date.now())
+            });
+          }
+        });
+
+        const allOrders = Array.from(orderMap.values()).sort(
+          (a, b) => (Number(b.timestamp || b.createdAt) || 0) - (Number(a.timestamp || a.createdAt) || 0)
+        );
+
+        const activeTester = getActiveTester();
+        const activeClient = state.activeClientProfile;
+        const activeEmail = (activeTester?.email || activeClient?.email || '').toLowerCase();
+        if (!activeEmail && !firebaseUser?.uid) return allOrders;
+
+        const filtered = allOrders.filter((o) => {
+          const oe = (o.userEmail || '').toLowerCase();
+          return (
+            (activeEmail && oe === activeEmail) ||
+            (firebaseUser?.uid && o.userId === firebaseUser.uid) ||
+            oe === 'not provided' ||
+            !oe
+          );
+        });
+        return filtered.length ? filtered : allOrders;
+      }
+
+      function getRefundTicketByPaymentId(paymentId) {
+        if (!paymentId) return null;
+        return (state.refundTickets || []).find((t) => t.paymentId === paymentId) || null;
+      }
+
+      function renderBillingHistorySectionHtml() {
+        const orders = getUserOrdersForDisplay();
+        return `
+          <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 class="font-display text-lg font-bold text-slate-950">My Plans &amp; Billing History</h3>
+                <p class="text-xs text-slate-500 mt-0.5">View paid packages, Razorpay Payment IDs, and request refunds back to your original payment source.</p>
+              </div>
+              <span class="font-mono-tabular text-xs font-medium text-slate-600">${orders.length} Order${orders.length === 1 ? '' : 's'}</span>
+            </div>
+
+            ${
+              !orders.length
+                ? `<div class="p-8 text-center">
+                    <p class="text-sm text-slate-600">No purchased plans yet.</p>
+                    <p class="text-xs text-slate-500 mt-1">Completed Razorpay payments appear here with instant receipt access and refund support.</p>
+                  </div>`
+                : `<div class="divide-y divide-slate-200">
+                    ${orders
+                      .map((order) => {
+                        const ticket = getRefundTicketByPaymentId(order.razorpay_payment_id);
+                        const isRefunded = order.status === 'refunded' || ticket?.status === 'refunded';
+                        const isPending = !isRefunded && ticket?.status === 'pending';
+                        const isRejected = !isRefunded && ticket?.status === 'rejected';
+                        const refundId = ticket?.refundId || order.refundId || '';
+
+                        let badgeHtml = '';
+                        if (isRefunded) {
+                          badgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Refunded</span>`;
+                        } else if (isPending) {
+                          badgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Pending Review</span>`;
+                        } else if (isRejected) {
+                          badgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-red-50 text-red-800 border border-red-200">Rejected</span>`;
+                        } else {
+                          badgeHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200">Paid</span>`;
+                        }
+
+                        return `
+                          <div class="p-5 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div class="space-y-1 min-w-0">
+                              <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-display font-bold text-slate-950">${escapeHtml(order.planName)}</span>
+                                <span class="font-mono-tabular text-sm font-bold text-slate-900">${formatCurrency(order.amount)}</span>
+                                ${badgeHtml}
+                              </div>
+                              <p class="text-xs text-slate-500">
+                                Payment ID: <span class="font-mono-tabular font-medium text-slate-700">${escapeHtml(order.razorpay_payment_id)}</span>
+                                &middot; Order: <span class="font-mono-tabular">${escapeHtml(order.orderId)}</span>
+                                &middot; ${formatDateTime(order.timestamp || order.createdAt)}
+                              </p>
+                              ${
+                                refundId
+                                  ? `<p class="text-xs text-emerald-700 font-medium">Refund ID: <span class="font-mono-tabular">${escapeHtml(refundId)}</span> (Credited to original payment source)</p>`
+                                  : isPending && ticket?.reason
+                                  ? `<p class="text-xs text-slate-500">Ticket Reason: ${escapeHtml(ticket.reason)}</p>`
+                                  : ''
+                              }
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                data-billing-view-receipt="${escapeHtml(order.razorpay_payment_id)}"
+                                class="min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+                              >
+                                Receipt
+                              </button>
+                              ${
+                                !ticket && !isRefunded
+                                  ? `<button
+                                      type="button"
+                                      data-request-refund-payment="${escapeHtml(order.razorpay_payment_id)}"
+                                      class="min-h-[38px] px-4 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors cursor-pointer"
+                                    >
+                                      Request Refund
+                                    </button>`
+                                  : ''
+                              }
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('')}
+                  </div>`
+            }
+          </section>
+        `;
+      }
+
+      function bindBillingHistoryEvents() {
+        document.querySelectorAll('[data-billing-view-receipt]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const payId = btn.getAttribute('data-billing-view-receipt');
+            const order = getUserOrdersForDisplay().find((o) => o.razorpay_payment_id === payId);
+            if (!order) return;
+            openPaymentReceiptModal({
+              razorpay_payment_id: order.razorpay_payment_id,
+              userName: order.userName,
+              userEmail: order.userEmail,
+              planName: order.planName,
+              amountPaid: order.amount,
+              amountInr: order.amount,
+              keyMode: getActiveRazorpayKeyId().startsWith('rzp_live_') ? 'live' : 'test',
+              timestamp: order.timestamp || order.createdAt
+            });
+          });
+        });
+
+        document.querySelectorAll('[data-request-refund-payment]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const payId = btn.getAttribute('data-request-refund-payment');
+            const order = getUserOrdersForDisplay().find((o) => o.razorpay_payment_id === payId);
+            if (order) openRefundTicketModal(order);
+          });
+        });
+      }
+
+      function openRefundTicketModal(order) {
+        const activeTester = getActiveTester();
+        const clientProfile = state.activeClientProfile;
+        const defaultName =
+          order.userName && order.userName !== 'NexaTest Customer'
+            ? order.userName
+            : activeTester?.fullName || clientProfile?.name || '';
+        const defaultEmail =
+          order.userEmail && order.userEmail !== 'Not provided'
+            ? order.userEmail
+            : activeTester?.email || clientProfile?.email || '';
+
+        openModal(
+          'Request Refund — NexaTest Labs',
+          `
+            <form id="user-refund-ticket-form" class="space-y-4">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-500">Plan</span>
+                  <span class="font-semibold text-slate-950">${escapeHtml(order.planName)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-500">Amount Paid</span>
+                  <span class="font-mono-tabular font-bold text-slate-950">${formatCurrency(order.amount)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-slate-500">Razorpay Payment ID</span>
+                  <span class="font-mono-tabular text-slate-700">${escapeHtml(order.razorpay_payment_id)}</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="ref-user-name" class="block text-xs font-medium text-slate-700 mb-1">Your Name</label>
+                  <input id="ref-user-name" type="text" required maxlength="120" value="${escapeHtml(defaultName)}" placeholder="Full name" class="w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                </div>
+                <div>
+                  <label for="ref-user-email" class="block text-xs font-medium text-slate-700 mb-1">Email Address</label>
+                  <input id="ref-user-email" type="email" required maxlength="160" value="${escapeHtml(defaultEmail)}" placeholder="you@gmail.com" class="w-full min-h-[40px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                </div>
+              </div>
+
+              <div>
+                <label for="refund-reason-input" class="block text-sm font-medium text-slate-700 mb-1.5">Reason for Refund</label>
+                <textarea id="refund-reason-input" rows="4" required minlength="5" maxlength="2000" placeholder="Explain why you are requesting a refund (e.g., duplicate charge, accidental purchase, service not required)..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700"></textarea>
+              </div>
+
+              <p class="text-xs text-slate-500">
+                Approved refunds are issued back to your original UPI / card / bank source via Razorpay within 5–7 business days.
+              </p>
+
+              <div class="pt-2 flex justify-end gap-3">
+                <button type="button" id="refund-cancel-btn" class="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                  Cancel
+                </button>
+                <button type="submit" id="refund-submit-btn" class="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-red-700 hover:bg-red-800 rounded-lg cursor-pointer">
+                  Submit Ticket
+                </button>
+              </div>
+            </form>
+          `,
+          'max-w-lg'
+        );
+
+        document.getElementById('refund-cancel-btn').addEventListener('click', closeModal);
+        document.getElementById('user-refund-ticket-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const submitBtn = document.getElementById('refund-submit-btn');
+          const userName = document.getElementById('ref-user-name').value.trim().slice(0, 120);
+          const userEmail = document.getElementById('ref-user-email').value.trim().toLowerCase().slice(0, 160);
+          const reason = document.getElementById('refund-reason-input').value.trim().slice(0, 2000);
+
+          if (!userName || !userEmail || reason.length < 5) {
+            showToast('Please enter your name, email, and refund reason.', 'error');
+            return;
+          }
+
+          if (getRefundTicketByPaymentId(order.razorpay_payment_id)) {
+            showToast('A refund ticket already exists for this payment.', 'warning');
+            closeModal();
+            return;
+          }
+
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Submitting...';
+
+          const nowTs = Date.now();
+          const ticketId = uid('tkt');
+          const ticket = {
+            id: ticketId,
+            ticketId,
+            userId: order.userId || firebaseUser?.uid || sanitizeDocId(userEmail),
+            userName,
+            userEmail,
+            paymentId: order.razorpay_payment_id,
+            orderId: order.orderId || '',
+            planName: order.planName || 'Quick Verification Pack',
+            amount: Number(order.amount) || 2,
+            reason,
+            status: 'pending',
+            refundId: null,
+            timestamp: nowTs,
+            createdAt: nowTs
+          };
+
+          if (!Array.isArray(state.refundTickets)) state.refundTickets = [];
+          state.refundTickets.unshift(ticket);
+          saveState();
+          await saveRefundTicketToFirestore(ticket);
+
+          logActivity(
+            userName,
+            'Refund Ticket',
+            'Submitted Refund Request (' + formatCurrency(ticket.amount) + ')',
+            ticket.paymentId + ' · ' + reason.slice(0, 100)
+          );
+
+          closeModal();
+          renderAppClientView();
+          renderTesterDesk();
+          showToast('Refund ticket submitted! Status is now Pending Review.');
         });
       }
 
@@ -3017,12 +3634,13 @@
       }
 
       function openTermsModal() {
+        const c = getContactDetails();
         openModal(
           'Terms and Conditions — NexaTest Labs',
           `
             ${renderPolicyNavTabs('terms')}
             <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
-              <p class="text-xs text-slate-500">Effective Date: December 15, 2026 &middot; NexaTest Labs (Hyderabad, Telangana, India)</p>
+              <p class="text-xs text-slate-500">Effective Date: December 15, 2026 &middot; NexaTest Labs (${escapeHtml(c.address)})</p>
               <p>
                 <strong>1. Acceptance of Terms:</strong> By registering as an App Tester, submitting an App Build or App Testing request as an App Client, or completing a ₹2 verification payment on NexaTest Labs, you agree to be bound by these Terms and Conditions.
               </p>
@@ -3030,7 +3648,7 @@
                 <strong>2. Platform Services:</strong> NexaTest Labs provides software build engineering, closed beta testing management, and QA review coordination. All deliverables and tester workspaces are strictly digital.
               </p>
               <p>
-                <strong>3. Tester Verification &amp; 30-Day Testing Cycle:</strong> New testers must complete the one-time ₹2 verification payment (via Razorpay Payment Link or approved UPI) to activate a 30-day testing pass. Following confirmed payment, a mandatory 6-hour security and provisioning timer runs before the private Testing App Link unlocks. During Months 1–3, active testers are assigned 1 app per cycle and must perform at least 15 minutes of daily testing.
+                <strong>3. Tester Verification &amp; 30-Day Testing Cycle:</strong> New testers must complete the one-time ₹2 verification payment (via Razorpay or approved UPI) to activate a 30-day testing pass. Following confirmed payment, a mandatory 6-hour security and provisioning timer runs before the private Testing App Link unlocks. During Months 1–3, active testers are assigned 1 app per cycle and must perform at least 15 minutes of daily testing.
               </p>
               <p>
                 <strong>4. Daily Reviews, Fines &amp; Wallet Withdrawals:</strong> Submitting a valid daily QA review schedules a ₹70 credit into your Tester Wallet after 6 hours. Logging or incurring a missed testing day deducts a ₹10 fine. Accumulated net balances become eligible for UPI withdrawal upon completing the 30-day cycle and settle within 12 hours to the verified UPI ID on file.
@@ -3042,7 +3660,7 @@
                 <strong>6. Prohibited Conduct:</strong> Creating duplicate accounts, submitting automated or fabricated reviews, falsifying payment references, or bypassing timers is strictly prohibited and may result in immediate account termination and forfeiture of unverified credits.
               </p>
               <p>
-                <strong>7. Governing Law &amp; Disputes:</strong> These terms are governed by the laws of India, with exclusive jurisdiction vested in the competent courts of Hyderabad, Telangana. For queries, contact <a href="mailto:nexatestlabs@gmail.com" class="text-blue-700 hover:underline font-medium">nexatestlabs@gmail.com</a>.
+                <strong>7. Governing Law &amp; Disputes:</strong> These terms are governed by the laws of India, with exclusive jurisdiction vested in the competent courts of Hyderabad, Telangana. For queries, contact <a href="mailto:${escapeHtml(c.email)}" class="text-blue-700 hover:underline font-medium">${escapeHtml(c.email)}</a>.
               </p>
               <div class="pt-2 flex justify-end">
                 <button type="button" id="terms-close-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
@@ -3057,17 +3675,18 @@
       }
 
       function openPrivacyModal() {
+        const c = getContactDetails();
         openModal(
           'Privacy Policy — NexaTest Labs',
           `
             ${renderPolicyNavTabs('privacy')}
             <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
-              <p class="text-xs text-slate-500">Effective Date: December 15, 2026 &middot; NexaTest Labs (Hyderabad, Telangana, India)</p>
+              <p class="text-xs text-slate-500">Effective Date: December 15, 2026 &middot; NexaTest Labs (${escapeHtml(c.address)})</p>
               <p>
                 <strong>1. Information We Collect:</strong> NexaTest Labs collects tester and client registration details including Full Name, WhatsApp Number, Gmail/Email ID, UPI ID, referral codes, QA feedback logs, and project requirement notes strictly to coordinate application builds, closed beta testing, and payout settlements.
               </p>
               <p>
-                <strong>2. Payment &amp; Razorpay Processing:</strong> Verification payments (₹2) are processed externally through Razorpay Payment Links. NexaTest Labs does not store your card numbers, net-banking credentials, or UPI PINs; we receive only verification status and payment reference identifiers required to unlock your testing workspace.
+                <strong>2. Payment &amp; Razorpay Processing:</strong> Verification and plan payments are processed securely through Razorpay Checkout. NexaTest Labs does not store your card numbers, net-banking credentials, or UPI PINs; we receive only verification status and payment reference identifiers required to unlock your testing workspace.
               </p>
               <p>
                 <strong>3. Cloud Storage &amp; Authentication:</strong> Application records, platform settings, client requests, and support tickets are persisted using Google Firebase (Authentication and Cloud Firestore) alongside browser storage for session continuity. Administrative consoles are restricted to verified administrator accounts.
@@ -3079,7 +3698,7 @@
                 <strong>5. Data Sharing &amp; Retention:</strong> We do not sell or rent user personal information to third-party advertisers. Information is shared only as necessary between authorized NexaTest Labs administrators, payment processors (Razorpay), and cloud infrastructure providers (Firebase) to operate the service.
               </p>
               <p>
-                <strong>6. Your Rights &amp; Grievance Contact:</strong> You may update personal profile details anytime from the Profile menu or request account/data deletion by writing to <a href="mailto:nexatestlabs@gmail.com" class="text-blue-700 hover:underline font-medium">nexatestlabs@gmail.com</a> (Address: Hyderabad, Telangana, India).
+                <strong>6. Your Rights &amp; Grievance Contact:</strong> You may update personal profile details anytime from the Profile menu or request account/data deletion by writing to <a href="mailto:${escapeHtml(c.email)}" class="text-blue-700 hover:underline font-medium">${escapeHtml(c.email)}</a> (Address: ${escapeHtml(c.address)}).
               </p>
               <div class="pt-2 flex justify-end">
                 <button type="button" id="priv-close-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
@@ -3094,6 +3713,7 @@
       }
 
       function openShippingPolicyModal() {
+        const c = getContactDetails();
         openModal(
           'Shipping Policy (Digital Service Delivery) — NexaTest Labs',
           `
@@ -3115,7 +3735,7 @@
                 <strong>3. App Client Build &amp; Testing Delivery:</strong> Client project briefs enter <em>Pending Admin Approval</em> immediately upon submission. Once marked <em>Accepted</em> by Admin, closed-testing cohort setup, APK/Play Console test access, and build milestones are delivered digitally via the Client Dashboard, registered Gmail, and WhatsApp according to the agreed project schedule.
               </p>
               <p>
-                <strong>4. Delivery Assistance:</strong> If your digital testing link does not unlock after the 6-hour timer completes or you do not receive client onboarding confirmation, contact <a href="mailto:nexatestlabs@gmail.com" class="text-blue-700 hover:underline font-medium">nexatestlabs@gmail.com</a> or submit a ticket in the Help Box.
+                <strong>4. Delivery Assistance:</strong> If your digital testing link does not unlock after the 6-hour timer completes or you do not receive client onboarding confirmation, contact <a href="mailto:${escapeHtml(c.email)}" class="text-blue-700 hover:underline font-medium">${escapeHtml(c.email)}</a> or submit a ticket in the Help Box.
               </p>
               <div class="pt-2 flex justify-end">
                 <button type="button" id="ship-close-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
@@ -3130,12 +3750,13 @@
       }
 
       function openRefundsPolicyModal() {
+        const c = getContactDetails();
         openModal(
           'Cancellation and Refunds Policy — NexaTest Labs',
           `
             ${renderPolicyNavTabs('refunds')}
             <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
-              <p class="text-xs text-slate-500">Effective Date: December 15, 2026 &middot; NexaTest Labs (Hyderabad, Telangana, India)</p>
+              <p class="text-xs text-slate-500">Effective Date: December 15, 2026 &middot; NexaTest Labs (${escapeHtml(c.address)})</p>
               <p>
                 <strong>1. ₹2 Tester Verification Fee:</strong> The ₹2 payment is a nominal identity and anti-bot verification fee used to activate your 30-day testing pass and 6-hour testing link provisioning timer. Once verification is activated on your account, the ₹2 verification fee is non-refundable.
               </p>
@@ -3146,7 +3767,7 @@
                 <strong>3. App Client Build &amp; Testing Orders:</strong> Clients may cancel a submitted request at no charge while its status remains <em>Pending Admin Approval</em>. Once a request is marked <em>Accepted</em> and build engineering or beta tester allocation has commenced, cancellations are evaluated pro-rata for uninitiated milestones only.
               </p>
               <p>
-                <strong>4. How to Request a Refund &amp; Processing Time:</strong> Send your cancellation or refund request within <strong>7 days</strong> of the transaction to <a href="mailto:nexatestlabs@gmail.com" class="text-blue-700 hover:underline font-medium">nexatestlabs@gmail.com</a> with your registered Email ID, transaction date, and Razorpay Payment ID / UTR. Approved refunds are processed back to the original payment method or UPI within <strong>5–7 business days</strong>.
+                <strong>4. How to Request a Refund &amp; Processing Time:</strong> Send your cancellation or refund request within <strong>7 days</strong> of the transaction to <a href="mailto:${escapeHtml(c.email)}" class="text-blue-700 hover:underline font-medium">${escapeHtml(c.email)}</a> with your registered Email ID, transaction date, and Razorpay Payment ID / UTR. Approved refunds are processed back to the original payment method or UPI within <strong>5–7 business days</strong>.
               </p>
               <div class="pt-2 flex justify-end">
                 <button type="button" id="ref-close-btn" class="min-h-[40px] px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
@@ -3161,6 +3782,7 @@
       }
 
       function openContactUsModal() {
+        const c = getContactDetails();
         openModal(
           'Contact Us — NexaTest Labs',
           `
@@ -3178,19 +3800,34 @@
                 <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Official Email</dt>
                   <dd class="flex items-center gap-2">
-                    <a href="mailto:nexatestlabs@gmail.com" class="font-mono-tabular font-semibold text-blue-700 hover:underline">nexatestlabs@gmail.com</a>
+                    <a href="mailto:${escapeHtml(c.email)}" class="font-mono-tabular font-semibold text-blue-700 hover:underline">${escapeHtml(c.email)}</a>
                     <button type="button" id="contact-copy-email-btn" class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer">
                       Copy
                     </button>
                   </dd>
                 </div>
+                ${
+                  c.phone
+                    ? `
+                      <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Phone / WhatsApp</dt>
+                        <dd class="flex items-center gap-2">
+                          <a href="tel:${escapeHtml(c.phone.replace(/[^+\d]/g, ''))}" class="font-mono-tabular font-semibold text-blue-700 hover:underline">${escapeHtml(c.phone)}</a>
+                          <button type="button" id="contact-copy-phone-btn" class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer">
+                            Copy
+                          </button>
+                        </dd>
+                      </div>
+                    `
+                    : ''
+                }
                 <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Registered Address</dt>
-                  <dd class="font-medium text-slate-950">Hyderabad, Telangana, India</dd>
+                  <dd class="font-medium text-slate-950">${escapeHtml(c.address)}</dd>
                 </div>
                 <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <dt class="text-xs font-semibold uppercase tracking-wider text-slate-500">Support Hours</dt>
-                  <dd class="text-slate-700">Monday – Saturday, 10:00 AM – 7:00 PM IST</dd>
+                  <dd class="text-slate-700">${escapeHtml(c.hours)}</dd>
                 </div>
               </dl>
 
@@ -3208,8 +3845,14 @@
         );
         bindPolicyModalEvents('contact-close-btn');
         document.getElementById('contact-copy-email-btn').addEventListener('click', () => {
-          copyText('nexatestlabs@gmail.com', 'Support Email');
+          copyText(c.email, 'Support Email');
         });
+        const copyPhoneBtn = document.getElementById('contact-copy-phone-btn');
+        if (copyPhoneBtn && c.phone) {
+          copyPhoneBtn.addEventListener('click', () => {
+            copyText(c.phone, 'Support Phone');
+          });
+        }
         document.getElementById('contact-open-helpbox-btn').addEventListener('click', () => {
           openHelpBoxModal();
         });
@@ -3526,25 +4169,27 @@
 
       // ---------- Firebase Email/Password Admin Authentication & Admin Dashboard ----------
       function openAdminAccess() {
-        if (isAdminAuthenticated()) {
-          openFullscreenAdminPage();
-          return;
+        adminPromptUnlocked = false;
+        const adminPageEl = document.getElementById('fullscreen-admin-page');
+        if (adminPageEl && !adminPageEl.classList.contains('hidden')) {
+          adminPageEl.classList.add('hidden');
         }
+        renderHeaderSession();
 
         openModal(
           'Admin Sign In — Firebase Authentication',
           `
-            <form id="admin-firebase-login-form" class="space-y-4">
+            <form id="admin-firebase-login-form" autocomplete="off" class="space-y-4">
               <p class="text-sm text-slate-600">
-                Sign in with your authorized NexaTest Labs administrator Firebase Email and Password.
+                Enter your authorized NexaTest Labs administrator Firebase Email and Password to access the Admin Dashboard.
               </p>
               <div>
                 <label for="adm-email" class="block text-sm font-medium text-slate-700 mb-1.5">Admin Email</label>
-                <input id="adm-email" type="email" required value="${escapeHtml(ADMIN_EMAIL)}" placeholder="nexatestlabs@gmail.com" class="w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                <input id="adm-email" type="email" required autocomplete="off" value="${escapeHtml(ADMIN_EMAIL)}" placeholder="nexatestlabs@gmail.com" class="w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
               </div>
               <div>
                 <label for="adm-password" class="block text-sm font-medium text-slate-700 mb-1.5">Firebase Password</label>
-                <input id="adm-password" type="password" required placeholder="Enter Firebase account password" class="w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                <input id="adm-password" type="password" required autocomplete="new-password" value="" placeholder="Enter Firebase account password" class="w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
               </div>
               <div id="adm-login-error" class="hidden text-sm font-medium text-red-600"></div>
               <div id="adm-login-info" class="hidden text-sm font-medium text-emerald-700"></div>
@@ -3564,6 +4209,12 @@
             </form>
           `
         );
+
+        const pwInput = document.getElementById('adm-password');
+        if (pwInput) {
+          pwInput.value = '';
+          setTimeout(() => pwInput.focus(), 50);
+        }
 
         document.getElementById('adm-cancel-btn').addEventListener('click', closeModal);
 
@@ -3631,12 +4282,14 @@
               await syncAdminDataFromFirestore();
             }
 
+            adminPromptUnlocked = true;
             logActivity(firebaseUser.email, 'Admin', 'Admin Signed In', 'Firebase Email/Password Auth');
             renderHeaderSession();
             closeModal();
             openFullscreenAdminPage();
             showToast('Admin authenticated via Firebase.');
           } catch (err) {
+            adminPromptUnlocked = false;
             errEl.textContent = formatAuthError(err);
             errEl.classList.remove('hidden');
             submitBtn.disabled = false;
@@ -3646,7 +4299,7 @@
       }
 
       function openFullscreenAdminPage() {
-        if (!isAdminAuthenticated()) {
+        if (!isAdminAuthenticated() || !adminPromptUnlocked) {
           openAdminAccess();
           return;
         }
@@ -3655,7 +4308,9 @@
       }
 
       function closeFullscreenAdminPage() {
+        adminPromptUnlocked = false;
         document.getElementById('fullscreen-admin-page').classList.add('hidden');
+        renderHeaderSession();
       }
 
       function getChatContacts() {
@@ -3701,7 +4356,7 @@
 
       function renderAdminPage() {
         const container = document.getElementById('fullscreen-admin-page');
-        if (!isAdminAuthenticated()) {
+        if (!isAdminAuthenticated() || !adminPromptUnlocked) {
           container.classList.add('hidden');
           return;
         }
@@ -3720,6 +4375,12 @@
         const activePeer = state.selectedAdminChatPeer;
         const chatMessages =
           isAdminAuthenticated() && activePeer ? state.directChats[activePeer] || [] : [];
+
+        const sortedTickets = [...(state.refundTickets || [])].sort(
+          (a, b) => (Number(b.timestamp || b.createdAt) || 0) - (Number(a.timestamp || a.createdAt) || 0)
+        );
+        const pendingRefundCount = sortedTickets.filter((t) => t.status === 'pending').length;
+        const adminTab = state.adminTab === 'refunds' ? 'refunds' : 'overview';
 
         container.innerHTML = `
           <div class="min-h-screen flex flex-col">
@@ -3782,9 +4443,9 @@
                   <p class="text-xs text-slate-500 mt-1">${pendingRequests} Pending &middot; ${acceptedRequests} Accepted</p>
                 </div>
                 <div class="p-6">
-                  <p class="text-xs font-medium text-slate-500">Help Box Inquiries</p>
-                  <p class="font-mono-tabular text-3xl font-bold text-slate-950 mt-2">${state.helpMessages.length}</p>
-                  <p class="text-xs text-slate-500 mt-1">${state.helpMessages.filter((m) => !m.reply).length} awaiting reply</p>
+                  <p class="text-xs font-medium text-slate-500">Refund Requests</p>
+                  <p class="font-mono-tabular text-3xl font-bold ${pendingRefundCount > 0 ? 'text-amber-700' : 'text-slate-950'} mt-2">${sortedTickets.length}</p>
+                  <p class="text-xs text-slate-500 mt-1">${pendingRefundCount} Pending Review</p>
                 </div>
                 <div class="p-6">
                   <p class="text-xs font-medium text-slate-500">Total Credited Rewards</p>
@@ -3793,6 +4454,139 @@
                 </div>
               </section>
 
+              <!-- Admin View Switcher -->
+              <div class="inline-flex bg-slate-200/75 p-1 rounded-xl gap-1">
+                <button
+                  type="button"
+                  data-admin-tab="overview"
+                  class="min-h-[40px] px-4 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer ${
+                    adminTab === 'overview'
+                      ? 'bg-white text-slate-950 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-950'
+                  }"
+                >
+                  Overview &amp; Settings
+                </button>
+                <button
+                  type="button"
+                  data-admin-tab="refunds"
+                  class="min-h-[40px] px-4 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-2 ${
+                    adminTab === 'refunds'
+                      ? 'bg-white text-slate-950 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-950'
+                  }"
+                >
+                  <span>Refund Requests</span>
+                  ${
+                    pendingRefundCount > 0
+                      ? `<span class="px-1.5 py-0.5 text-[11px] font-mono-tabular font-bold rounded bg-amber-100 text-amber-800">${pendingRefundCount}</span>`
+                      : ''
+                  }
+                </button>
+              </div>
+
+              ${
+                adminTab === 'refunds'
+                  ? `
+                    <!-- Refund Requests Tab -->
+                    <section class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                      <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                          <h2 class="font-display text-lg font-bold text-slate-950">Refund Requests (Razorpay Original Source Refund)</h2>
+                          <p class="text-xs text-slate-500 mt-0.5">Approve pending tickets to issue a refund directly back to the user's original UPI / card / bank source via Razorpay.</p>
+                        </div>
+                        <span class="font-mono-tabular text-xs text-slate-500">${sortedTickets.length} Total &middot; ${pendingRefundCount} Pending</span>
+                      </div>
+                      ${
+                        !sortedTickets.length
+                          ? `<div class="p-8 text-center">
+                              <p class="text-sm text-slate-600">No refund tickets submitted yet.</p>
+                              <p class="text-xs text-slate-500 mt-1">Tickets submitted from My Plans &amp; Billing History will appear here newest first.</p>
+                            </div>`
+                          : `<div class="overflow-x-auto">
+                              <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                  <tr>
+                                    <th class="px-4 py-3 font-semibold">User</th>
+                                    <th class="px-4 py-3 font-semibold">Payment ID &amp; Plan</th>
+                                    <th class="px-4 py-3 font-semibold text-right">Amount</th>
+                                    <th class="px-4 py-3 font-semibold">Reason</th>
+                                    <th class="px-4 py-3 font-semibold">Date</th>
+                                    <th class="px-4 py-3 font-semibold">Status</th>
+                                    <th class="px-4 py-3 font-semibold text-right">Actions</th>
+                                  </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                  ${sortedTickets
+                                    .map((t) => {
+                                      let statusBadge = '';
+                                      if (t.status === 'refunded') {
+                                        statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Refunded</span>`;
+                                      } else if (t.status === 'rejected') {
+                                        statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded font-semibold bg-red-50 text-red-800 border border-red-200">Rejected</span>`;
+                                      } else {
+                                        statusBadge = `<span class="inline-flex items-center px-2 py-0.5 rounded font-semibold bg-amber-50 text-amber-800 border border-amber-200">Pending</span>`;
+                                      }
+                                      return `
+                                        <tr class="hover:bg-slate-50 align-top">
+                                          <td class="px-4 py-3.5">
+                                            <p class="font-semibold text-slate-900">${escapeHtml(t.userName)}</p>
+                                            <p class="text-slate-500">${escapeHtml(t.userEmail)}</p>
+                                          </td>
+                                          <td class="px-4 py-3.5">
+                                            <p class="font-mono-tabular font-semibold text-slate-900">${escapeHtml(t.paymentId)}</p>
+                                            <p class="text-slate-500">${escapeHtml(t.planName || 'Plan')}</p>
+                                          </td>
+                                          <td class="px-4 py-3.5 text-right font-mono-tabular font-bold text-slate-950 whitespace-nowrap">
+                                            ${formatCurrency(t.amount)}
+                                          </td>
+                                          <td class="px-4 py-3.5 max-w-xs text-slate-700 leading-relaxed">
+                                            ${escapeHtml(t.reason)}
+                                            ${
+                                              t.refundId
+                                                ? `<p class="mt-1 font-mono-tabular text-[11px] text-emerald-700 font-semibold">Refund ID: ${escapeHtml(t.refundId)}</p>`
+                                                : ''
+                                            }
+                                          </td>
+                                          <td class="px-4 py-3.5 font-mono-tabular text-slate-500 whitespace-nowrap">
+                                            ${formatDateTime(t.timestamp || t.createdAt)}
+                                          </td>
+                                          <td class="px-4 py-3.5 whitespace-nowrap">
+                                            ${statusBadge}
+                                          </td>
+                                          <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                                            ${
+                                              t.status === 'pending'
+                                                ? `<div class="inline-flex items-center gap-2">
+                                                    <button
+                                                      type="button"
+                                                      data-approve-refund-ticket="${escapeHtml(t.ticketId)}"
+                                                      class="min-h-[34px] px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors cursor-pointer"
+                                                    >
+                                                      Approve &amp; Refund
+                                                    </button>
+                                                    <button
+                                                      type="button"
+                                                      data-reject-refund-ticket="${escapeHtml(t.ticketId)}"
+                                                      class="min-h-[34px] px-3 py-1.5 text-xs font-semibold text-white bg-red-700 hover:bg-red-800 rounded-lg transition-colors cursor-pointer"
+                                                    >
+                                                      Reject
+                                                    </button>
+                                                  </div>`
+                                                : `<span class="text-slate-400">Processed</span>`
+                                            }
+                                          </td>
+                                        </tr>
+                                      `;
+                                    })
+                                    .join('')}
+                                </tbody>
+                              </table>
+                            </div>`
+                      }
+                    </section>
+                  `
+                  : `
               <!-- Row 1: Client Requests + Platform Settings -->
               <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 <section class="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -3837,8 +4631,8 @@
                 <section class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 space-y-5">
                   <div class="pb-3 border-b border-slate-100 flex items-center justify-between gap-2">
                     <div>
-                      <h2 class="font-display text-lg font-bold text-slate-950">Platform Settings</h2>
-                      <p class="text-xs text-slate-500 mt-0.5">Switch Razorpay Key ID (Test/Live), Testing App Link &amp; fallback UPI ID.</p>
+                      <h2 class="font-display text-lg font-bold text-slate-950">Platform &amp; Contact Settings</h2>
+                      <p class="text-xs text-slate-500 mt-0.5">Edit Razorpay Key ID, Testing App Link, UPI ID &amp; public Contact Details.</p>
                     </div>
                     <span class="text-xs font-semibold ${getActiveRazorpayKeyId().startsWith('rzp_live_') ? 'text-emerald-700' : 'text-blue-700'} shrink-0">
                       ${getActiveRazorpayKeyId().startsWith('rzp_live_') ? 'Razorpay: Live Mode' : 'Razorpay: Test Mode'}
@@ -3860,8 +4654,29 @@
                       <label for="adm-verify-upi" class="block text-sm font-medium text-slate-700 mb-1.5">Fallback ₹2 Verification UPI ID</label>
                       <input id="adm-verify-upi" type="text" required maxlength="120" value="${escapeHtml(state.settings.verificationUpiId)}" class="font-mono-tabular w-full min-h-[42px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
                     </div>
+
+                    <div class="pt-3 border-t border-slate-200 space-y-3">
+                      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Public Contact Us Details</p>
+                      <div>
+                        <label for="adm-contact-email" class="block text-sm font-medium text-slate-700 mb-1">Official Support Email</label>
+                        <input id="adm-contact-email" type="email" required maxlength="160" value="${escapeHtml(getContactDetails().email)}" placeholder="nexatestlabs@gmail.com" class="font-mono-tabular w-full min-h-[40px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                      </div>
+                      <div>
+                        <label for="adm-contact-phone" class="block text-sm font-medium text-slate-700 mb-1">Support Phone / WhatsApp <span class="text-xs font-normal text-slate-400">(Optional)</span></label>
+                        <input id="adm-contact-phone" type="text" maxlength="40" value="${escapeHtml(getContactDetails().phone)}" placeholder="+91 98765 43210" class="font-mono-tabular w-full min-h-[40px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                      </div>
+                      <div>
+                        <label for="adm-contact-address" class="block text-sm font-medium text-slate-700 mb-1">Registered Address / Location</label>
+                        <input id="adm-contact-address" type="text" required maxlength="240" value="${escapeHtml(getContactDetails().address)}" placeholder="Hyderabad, Telangana, India" class="w-full min-h-[40px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                      </div>
+                      <div>
+                        <label for="adm-contact-hours" class="block text-sm font-medium text-slate-700 mb-1">Support Hours</label>
+                        <input id="adm-contact-hours" type="text" required maxlength="120" value="${escapeHtml(getContactDetails().hours)}" placeholder="Monday – Saturday, 10:00 AM – 7:00 PM IST" class="w-full min-h-[40px] px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-700" />
+                      </div>
+                    </div>
+
                     <button type="submit" class="w-full min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg cursor-pointer">
-                      Save Platform Settings
+                      Save Platform &amp; Contact Settings
                     </button>
                   </form>
                 </section>
@@ -4109,7 +4924,7 @@
                                     <p class="text-slate-500">${escapeHtml(p.userEmail)}</p>
                                   </td>
                                   <td class="px-4 py-3 text-slate-700">${escapeHtml(p.planName)}</td>
-                                  <td class="px-4 py-3 text-right font-mono-tabular font-semibold text-emerald-700">${formatCurrency(p.amountInr)} &middot; PAID</td>
+                                  <td class="px-4 py-3 text-right font-mono-tabular font-semibold text-emerald-700">${formatCurrency(p.amountPaid ?? p.amountInr)} &middot; PAID</td>
                                   <td class="px-4 py-3 text-right">
                                     <button type="button" data-view-payment-receipt="${escapeHtml(p.razorpay_payment_id)}" class="text-blue-700 hover:underline font-medium cursor-pointer">
                                       View
@@ -4124,6 +4939,8 @@
                       </div>`
                 }
               </section>
+              `
+              }
             </div>
           </div>
         `;
@@ -4181,6 +4998,7 @@
           }
           firebaseUser = null;
           isAdminVerifiedInFirestore = false;
+          adminPromptUnlocked = false;
           logActivity(email, 'Admin', 'Admin Signed Out', '');
           closeFullscreenAdminPage();
           renderHeaderSession();
@@ -4233,11 +5051,222 @@
           });
         });
 
-        document.getElementById('admin-settings-form').addEventListener('submit', async (e) => {
+        document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.adminTab = btn.getAttribute('data-admin-tab') === 'refunds' ? 'refunds' : 'overview';
+            saveState();
+            renderAdminPage();
+          });
+        });
+
+        document.querySelectorAll('[data-approve-refund-ticket]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const ticketId = btn.getAttribute('data-approve-refund-ticket');
+            const ticket = (state.refundTickets || []).find((t) => t.ticketId === ticketId);
+            if (!ticket) return;
+
+            openModal(
+              'Confirm Razorpay Refund — NexaTest Labs',
+              `
+                <div class="space-y-4">
+                  <p class="text-sm text-slate-700 leading-relaxed">
+                    Are you sure you want to refund <strong>${formatCurrency(ticket.amount)}</strong> back to the user's original UPI/payment source?
+                  </p>
+                  <dl class="divide-y divide-slate-100 border border-slate-200 rounded-xl px-4 bg-slate-50 text-xs">
+                    <div class="py-2.5 flex justify-between gap-2">
+                      <dt class="text-slate-500">Customer</dt>
+                      <dd class="font-medium text-slate-900">${escapeHtml(ticket.userName)} (${escapeHtml(ticket.userEmail)})</dd>
+                    </div>
+                    <div class="py-2.5 flex justify-between gap-2">
+                      <dt class="text-slate-500">Payment ID</dt>
+                      <dd class="font-mono-tabular font-semibold text-slate-950">${escapeHtml(ticket.paymentId)}</dd>
+                    </div>
+                    <div class="py-2.5 flex justify-between gap-2">
+                      <dt class="text-slate-500">Refund Amount</dt>
+                      <dd class="font-mono-tabular font-bold text-emerald-700">${formatCurrency(ticket.amount)}</dd>
+                    </div>
+                    <div class="py-2.5 flex justify-between gap-2">
+                      <dt class="text-slate-500">Reason</dt>
+                      <dd class="text-slate-700 text-right">${escapeHtml(ticket.reason)}</dd>
+                    </div>
+                  </dl>
+                  <div id="adm-refund-confirm-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg p-3"></div>
+                  <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" id="adm-refund-cancel-btn" class="min-h-[40px] px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                      Cancel
+                    </button>
+                    <button type="button" id="adm-refund-confirm-btn" class="min-h-[40px] px-5 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer">
+                      Confirm &amp; Issue Refund
+                    </button>
+                  </div>
+                </div>
+              `,
+              'max-w-lg'
+            );
+
+            document.getElementById('adm-refund-cancel-btn').addEventListener('click', closeModal);
+            document.getElementById('adm-refund-confirm-btn').addEventListener('click', async () => {
+              const confirmBtn = document.getElementById('adm-refund-confirm-btn');
+              const cancelBtn = document.getElementById('adm-refund-cancel-btn');
+              const errEl = document.getElementById('adm-refund-confirm-error');
+              errEl.classList.add('hidden');
+
+              if (!firebaseUser) {
+                errEl.textContent = 'Admin Firebase session required to issue refunds.';
+                errEl.classList.remove('hidden');
+                return;
+              }
+
+              confirmBtn.disabled = true;
+              cancelBtn.disabled = true;
+              confirmBtn.textContent = 'Processing Refund...';
+
+              try {
+                const idToken = await firebaseUser.getIdToken(true);
+                const resp = await fetch('/api/razorpay-refund', {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: 'Bearer ' + idToken
+                  },
+                  body: JSON.stringify({
+                    ticketId: ticket.ticketId,
+                    paymentId: ticket.paymentId,
+                    amount: ticket.amount,
+                    orderId: ticket.orderId || ''
+                  })
+                });
+
+                const contentType = resp.headers.get('content-type') || '';
+                if (!contentType.includes('application/json')) {
+                  throw new Error('Refund API backend (/api/razorpay-refund) is unavailable in static hosting.');
+                }
+                const data = await resp.json();
+                if (!resp.ok || !data.ok || !data.refundId) {
+                  throw new Error(data.error || 'Razorpay refund failed.');
+                }
+
+                ticket.status = 'refunded';
+                ticket.refundId = data.refundId;
+
+                const matchingOrder = (state.orders || []).find(
+                  (o) => o.razorpay_payment_id === ticket.paymentId
+                );
+                if (matchingOrder) {
+                  matchingOrder.status = 'refunded';
+                  matchingOrder.refundId = data.refundId;
+                }
+                const matchingPayment = (state.payments || []).find(
+                  (p) => p.razorpay_payment_id === ticket.paymentId
+                );
+                if (matchingPayment) {
+                  matchingPayment.status = 'refunded';
+                  matchingPayment.refundId = data.refundId;
+                }
+
+                // Revoke ₹2 tester pass if that exact payment was refunded
+                const affectedTester = (state.testers || []).find(
+                  (t) => t.razorpayPaymentId === ticket.paymentId
+                );
+                if (affectedTester) {
+                  affectedTester.verifiedPayment = false;
+                  affectedTester.linkUnlockAt = null;
+                  await syncTesterToFirestore(affectedTester);
+                }
+
+                // Fallback client Firestore update if server REST patch did not sync
+                if (db && isAdminVerifiedSession() && !data.firestoreSynced) {
+                  try {
+                    const ticketDocRef = doc(db, 'refund_tickets', sanitizeDocId(ticket.ticketId));
+                    const ticketSnap = await getDoc(ticketDocRef);
+                    if (ticketSnap.exists()) {
+                      await updateDoc(ticketDocRef, {
+                        status: 'refunded',
+                        refundId: data.refundId,
+                        updatedAt: serverTimestamp()
+                      });
+                    }
+                    const orderDocRef = doc(db, 'orders', sanitizeDocId(ticket.paymentId));
+                    const orderSnap = await getDoc(orderDocRef);
+                    if (orderSnap.exists()) {
+                      await updateDoc(orderDocRef, {
+                        status: 'refunded',
+                        refundId: data.refundId,
+                        updatedAt: serverTimestamp()
+                      });
+                    }
+                  } catch (_) {}
+                }
+
+                logActivity(
+                  firebaseUser?.email || ADMIN_EMAIL,
+                  'Admin',
+                  'Approved & Issued Razorpay Refund (' + formatCurrency(ticket.amount) + ')',
+                  'Payment: ' + ticket.paymentId + ' · Refund ID: ' + data.refundId
+                );
+
+                saveState();
+                closeModal();
+                renderTesterDesk();
+                renderAppClientView();
+                renderAdminPage();
+                showToast('Refund processed! ID: ' + data.refundId);
+              } catch (err) {
+                errEl.textContent = err?.message || 'Unable to process Razorpay refund.';
+                errEl.classList.remove('hidden');
+                confirmBtn.disabled = false;
+                cancelBtn.disabled = false;
+                confirmBtn.textContent = 'Confirm & Issue Refund';
+              }
+            });
+          });
+        });
+
+        document.querySelectorAll('[data-reject-refund-ticket]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const ticketId = btn.getAttribute('data-reject-refund-ticket');
+            const ticket = (state.refundTickets || []).find((t) => t.ticketId === ticketId);
+            if (!ticket) return;
+            ticket.status = 'rejected';
+
+            if (db && isAdminVerifiedSession()) {
+              try {
+                const ticketDocRef = doc(db, 'refund_tickets', sanitizeDocId(ticket.ticketId));
+                const snap = await getDoc(ticketDocRef);
+                if (snap.exists()) {
+                  await updateDoc(ticketDocRef, {
+                    status: 'rejected',
+                    updatedAt: serverTimestamp()
+                  });
+                }
+              } catch (_) {}
+            }
+
+            logActivity(
+              firebaseUser?.email || ADMIN_EMAIL,
+              'Admin',
+              'Rejected Refund Ticket',
+              ticket.paymentId + ' (' + formatCurrency(ticket.amount) + ')'
+            );
+            saveState();
+            renderTesterDesk();
+            renderAppClientView();
+            renderAdminPage();
+            showToast('Refund request marked as Rejected.');
+          });
+        });
+
+        const settingsForm = document.getElementById('admin-settings-form');
+        if (settingsForm) {
+          settingsForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           const razorpayKeyId = (document.getElementById('adm-razorpay-key').value.trim() || DEFAULT_RAZORPAY_KEY_ID).slice(0, 80);
           const link = document.getElementById('adm-app-link').value.trim().slice(0, 500);
           const upi = document.getElementById('adm-verify-upi').value.trim().slice(0, 120);
+          const contactEmail = document.getElementById('adm-contact-email').value.trim().slice(0, 160);
+          const contactPhone = document.getElementById('adm-contact-phone').value.trim().slice(0, 40);
+          const contactAddress = document.getElementById('adm-contact-address').value.trim().slice(0, 240);
+          const contactHours = document.getElementById('adm-contact-hours').value.trim().slice(0, 120);
 
           if (!/^rzp_(test|live)_[A-Za-z0-9]+$/.test(razorpayKeyId)) {
             showToast('Razorpay Key ID must start with rzp_test_ or rzp_live_', 'error');
@@ -4247,20 +5276,44 @@
             showToast('Testing App Link must start with https:// or http://', 'error');
             return;
           }
+          if (!contactEmail || !contactAddress || !contactHours) {
+            showToast('Support Email, Registered Address, and Support Hours are required.', 'error');
+            return;
+          }
 
           state.settings.razorpayKeyId = razorpayKeyId;
           state.settings.testingAppLink = link;
           state.settings.verificationUpiId = upi;
+          state.settings.contactEmail = contactEmail;
+          state.settings.contactPhone = contactPhone;
+          state.settings.contactAddress = contactAddress;
+          state.settings.contactHours = contactHours;
+
+          renderFooterContactDetails();
 
           if (db && isAdminVerifiedSession()) {
             try {
-              await setDoc(doc(db, 'settings', 'platform'), {
-                testingAppLink: link,
-                verificationUpiId: upi,
-                razorpayKeyId,
-                updatedBy: firebaseUser.uid,
-                updatedAt: serverTimestamp()
-              });
+              await Promise.all([
+                setDoc(doc(db, 'settings', 'platform'), {
+                  testingAppLink: link,
+                  verificationUpiId: upi,
+                  razorpayKeyId,
+                  contactEmail,
+                  contactPhone,
+                  contactAddress,
+                  contactHours,
+                  updatedBy: firebaseUser.uid,
+                  updatedAt: serverTimestamp()
+                }),
+                setDoc(doc(db, 'settings', 'contact'), {
+                  contactEmail,
+                  contactPhone,
+                  contactAddress,
+                  contactHours,
+                  updatedBy: firebaseUser.uid,
+                  updatedAt: serverTimestamp()
+                })
+              ]);
             } catch (error) {
               try {
                 handleFirestoreError(error, OperationType.WRITE, 'settings/platform');
@@ -4276,16 +5329,19 @@
           logActivity(
             firebaseUser?.email || ADMIN_EMAIL,
             'Admin',
-            'Updated Platform Settings',
-            'UPI: ' + upi + ' · Razorpay Key: ' + razorpayKeyId
+            'Updated Platform & Contact Settings',
+            'Email: ' + contactEmail + ' · Address: ' + contactAddress + ' · UPI: ' + upi
           );
           saveState();
           renderTesterDesk();
           renderAdminPage();
-          showToast('Platform settings saved to Firestore.');
-        });
+          showToast('Platform & Contact settings saved to Firestore.');
+          });
+        }
 
-        document.getElementById('admin-new-chat-peer-form').addEventListener('submit', async (e) => {
+        const newPeerForm = document.getElementById('admin-new-chat-peer-form');
+        if (newPeerForm) {
+          newPeerForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           if (!isAdminAuthenticated()) return;
           const peerEmail = document.getElementById('adm-new-peer-email').value.trim().toLowerCase().slice(0, 160);
@@ -4311,7 +5367,8 @@
 
           saveState();
           renderAdminPage();
-        });
+          });
+        }
 
         document.querySelectorAll('[data-chat-peer]').forEach((btn) => {
           btn.addEventListener('click', () => {
@@ -4322,7 +5379,9 @@
           });
         });
 
-        document.getElementById('admin-chat-send-form').addEventListener('submit', async (e) => {
+        const chatSendForm = document.getElementById('admin-chat-send-form');
+        if (chatSendForm) {
+          chatSendForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           if (!isAdminAuthenticated()) {
             showToast('Chat restricted to authorized Firebase Admin session.', 'error');
@@ -4370,7 +5429,8 @@
           logActivity(senderEmail, 'Admin', 'Sent Direct Chat Message', 'To ' + peer);
           saveState();
           renderAdminPage();
-        });
+          });
+        }
 
         document.querySelectorAll('[data-help-reply-form]').forEach((form) => {
           form.addEventListener('submit', async (e) => {
@@ -4626,6 +5686,7 @@
       setupDropdownAndTriggers();
       bindFullscreenUserLoginEvents();
       renderHeaderSession();
+      renderFooterContactDetails();
       switchMainTab(state.activeTab || 'tester');
       renderTesterDesk();
       renderAppClientView();
